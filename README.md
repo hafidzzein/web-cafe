@@ -92,7 +92,7 @@ Buka `src/data/menu.json`. Satu baris adalah satu makanan atau minuman:
 | `gambar` | Lokasi foto, lihat bagian berikutnya. |
 | `bahan`, `alergen` | Daftar, misalnya `["telur", "susu"]`. |
 | `vegetarian`, `tanpaGulaTambahan` | `true` atau `false`. |
-| `harga` | Angka rupiah tanpa titik, misalnya `25000`. |
+| `harga` | Angka rupiah tanpa titik, misalnya `25000`. Angka 1 sampai 99 ditolak, karena `25.000` terbaca sebagai 25. |
 | `kalori`, `protein`, `gula`, `kafein` | Angka (kkal, gram, gram, miligram). |
 | `contoh` | Ganti ke `false` kalau datanya sudah asli. |
 

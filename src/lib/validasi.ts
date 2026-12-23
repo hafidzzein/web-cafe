@@ -32,6 +32,8 @@ const bulat = (v: unknown) => Number.isInteger(v) && (v as number) >= 0;
 const logika = (v: unknown) => typeof v === 'boolean';
 const daftarTeks = (v: unknown) => Array.isArray(v) && v.every(teks);
 const angkaAtauNull = (v: unknown) => v === null || (angka(v) && (v as number) >= 0);
+// JSON membaca 25.000 sebagai 25, jadi harga di bawah Rp100 (selain 0) dianggap salah ketik.
+const rupiah = (v: unknown) => v === null || v === 0 || (Number.isInteger(v) && (v as number) >= 100);
 const teksAtauNull = (v: unknown) => v === null || teks(v);
 const salahSatu = (pilihan: unknown[]) => (v: unknown) => pilihan.includes(v);
 const objek = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -66,7 +68,8 @@ const ATURAN_MENU: Aturan[] = [
   ['alergen', daftarTeks, 'daftar teks, [] kalau tidak ada'],
   ['vegetarian', logika, 'true atau false'],
   ['tanpaGulaTambahan', logika, 'true atau false'],
-  ...['harga', 'kalori', 'protein', 'gula', 'kafein'].map((nama): Aturan => [nama, angkaAtauNull, 'angka atau null']),
+  ['harga', rupiah, 'angka rupiah tanpa titik (misalnya 25000), atau null'],
+  ...['kalori', 'protein', 'gula', 'kafein'].map((nama): Aturan => [nama, angkaAtauNull, 'angka atau null']),
   ['contoh', logika, 'true atau false'],
 ];
 
@@ -79,6 +82,51 @@ const ATURAN_CAFE: Aturan[] = [
   ['kontak', teksAtauNull, 'teks atau null'],
   ['media', v => Array.isArray(v) && v.every(m => objek(m) && teks(m.nama) && teks(m.url)), 'daftar berisi "nama" dan "url", [] kalau belum ada'],
 ];
+
+const kotak = (v: unknown) => objek(v) && angka(v.x) && angka(v.y) && positif(v.w) && positif(v.h);
+const garis = (v: unknown) => objek(v) && [v.x1, v.y1, v.x2, v.y2].every(angka);
+const semua = (benar: (v: unknown) => boolean) => (v: unknown) => Array.isArray(v) && v.every(benar);
+const bolehKosong = (benar: (v: unknown) => boolean) => (v: unknown) => v === undefined || benar(v);
+const JENIS_AREA = [...ZONA, 'servis', 'taman'];
+
+const ATURAN_KOTAK: Aturan[] = [
+  ['x', angka, 'angka'],
+  ['y', angka, 'angka'],
+  ['w', positif, 'angka lebih dari 0'],
+  ['h', positif, 'angka lebih dari 0'],
+];
+
+const ATURAN_LANTAI: Aturan[] = [
+  ['nomor', salahSatu([1, 2]), '1 atau 2'],
+  ['w', positif, 'angka lebih dari 0'],
+  ['h', positif, 'angka lebih dari 0'],
+  ['area', semua(a => kotak(a) && JENIS_AREA.includes((a as { jenis: string }).jenis)),
+    `daftar kotak berisi x, y, w, h, dan jenis (${JENIS_AREA.join(', ')})`],
+  ['dinding', semua(garis), 'daftar garis berisi x1, y1, x2, y2'],
+  ['jendela', semua(garis), 'daftar garis berisi x1, y1, x2, y2'],
+  ['label', semua(l => objek(l) && teks(l.teks) && angka(l.x) && angka(l.y)), 'daftar berisi teks, x, y'],
+  ['bar', bolehKosong(kotak), 'berisi x, y, w, h'],
+  ['rak', bolehKosong(kotak), 'berisi x, y, w, h'],
+  ['pintuMasuk', bolehKosong(p => objek(p) && angka(p.x) && angka(p.y) && positif(p.w)), 'berisi x, y, w'],
+];
+
+/** Kesalahan bentuk taman, tangga, lantai, dan daftar meja. */
+function periksaBentuk(d: unknown): string[] {
+  if (!objek(d)) return ['denah.json: isinya harus diapit kurung kurawal { }'];
+  const pesan = ['taman', 'tangga'].flatMap(nama => periksaBagian(d[nama], ATURAN_KOTAK, `denah.json, ${nama}`));
+  const lantai = d.lantai;
+  if (!Array.isArray(lantai)) pesan.push('denah.json: lantai harus daftar yang diapit kurung siku [ ]');
+  else {
+    const salah = lantai.flatMap((l, i) =>
+      periksaBagian(l, ATURAN_LANTAI, `denah.json, lantai ${objek(l) && bulat(l.nomor) ? l.nomor : `ke-${i + 1}`}`));
+    pesan.push(...salah);
+    if (!salah.length && lantai.map(l => l.nomor).sort().join() !== '1,2') {
+      pesan.push('denah.json: harus ada tepat lantai 1 dan 2 (periksa nomor)');
+    }
+  }
+  if (!Array.isArray(d.meja)) pesan.push('denah.json: meja harus daftar yang diapit kurung siku [ ]');
+  return pesan;
+}
 
 function periksaBagian(isi: unknown, aturan: Aturan[], tempat: string): string[] {
   if (!objek(isi)) return [`${tempat}: isinya harus diapit kurung kurawal { }`];
@@ -105,7 +153,9 @@ export function periksaMenu(menu: unknown): string[] {
 
 /** Daftar kesalahan denah.json. Kosong berarti benar. */
 export function periksaDenah(d: Denah): string[] {
-  const pesan: string[] = [];
+  const pesan = periksaBentuk(d);
+  // Kalau bentuk dasarnya salah, letak meja belum bisa diperiksa.
+  if (pesan.length) return pesan;
   const meja: Meja[] = [];
   d.meja.forEach((m: Meja, i) => {
     const tempat = `denah.json, meja ${objek(m) && bulat(m.id) ? m.id : `ke-${i + 1}`}`;

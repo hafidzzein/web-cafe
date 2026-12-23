@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { cafe, denah, menu } from '../src/data';
 import { periksaCafe, periksaDenah, periksaMenu } from '../src/lib/validasi';
 
@@ -59,7 +59,7 @@ test('bagian menu yang hilang terdeteksi', () => {
 
 test('isi menu yang salah jenis terdeteksi', () => {
   const id = menu[0].id;
-  expect(item(m => { m.harga = '25.000'; })).toEqual([`menu.json, ${id}: harga harus angka atau null`]);
+  expect(item(m => { m.harga = '25.000'; })).toEqual([`menu.json, ${id}: harga harus angka rupiah tanpa titik (misalnya 25000), atau null`]);
   expect(item(m => { m.jenis = 'Makanan'; })).toEqual([`menu.json, ${id}: jenis harus "makanan" atau "minuman"`]);
   expect(item(m => { m.id = menu[1].id; })).toEqual([`menu.json: id "${menu[1].id}" dipakai lebih dari sekali`]);
 });
@@ -75,4 +75,37 @@ test('bagian cafe.json yang hilang terdeteksi', () => {
     expect(pesan[0]).toMatch(new RegExp(`^cafe\\.json: ${nama} `));
   }
   expect(periksaCafe({ ...cafe, media: [{ nama: 'IG' }] })[0]).toContain('cafe.json: media ');
+});
+
+describe('harga dan bentuk denah', () => {
+  const salinDenah = () => structuredClone(denah) as any;
+  const salinMenu = (harga: unknown) => [{ ...structuredClone(menu[0]), harga }];
+
+  test('harga yang ditulis pakai titik (terbaca 25) ditolak', () => {
+    // JSON membaca 25.000 sebagai 25
+    for (const salah of [JSON.parse('25.000'), 25.5, 99, -1000, '25000']) {
+      expect(periksaMenu(salinMenu(salah)).join(), String(salah)).toContain('harga harus');
+    }
+    for (const benar of [null, 0, 100, 25000]) expect(periksaMenu(salinMenu(benar)), String(benar)).toEqual([]);
+  });
+
+  test.each<[string, (d: any) => void, string]>([
+    ['taman salah ketik', d => { d.Taman = d.taman; delete d.taman; }, 'taman'],
+    ['x taman berupa teks', d => { d.taman.x = '7,2'; }, 'taman: x'],
+    ['tangga tanpa h', d => { delete d.tangga.h; }, 'tangga: h'],
+    ['lantai bukan daftar', d => { d.lantai = {}; }, 'lantai harus'],
+    ['nomor lantai berupa teks', d => { d.lantai[0].nomor = '1'; }, 'nomor harus'],
+    ['nomor lantai kembar', d => { d.lantai[1].nomor = 1; }, 'lantai 1 dan 2'],
+    ['lebar lantai hilang', d => { delete d.lantai[0].w; }, 'lantai 1: w'],
+    ['dinding salah ketik', d => { d.lantai[0].Dinding = d.lantai[0].dinding; delete d.lantai[0].dinding; }, 'lantai 1: dinding'],
+    ['label tanpa teks', d => { delete d.lantai[1].label[0].teks; }, 'lantai 2: label'],
+    ['jenis area salah', d => { d.lantai[0].area[0].jenis = 'Kerja'; }, 'lantai 1: area'],
+    ['garis jendela tidak lengkap', d => { delete d.lantai[0].jendela[0].x2; }, 'lantai 1: jendela'],
+    ['bar tanpa w', d => { delete d.lantai[0].bar.w; }, 'lantai 1: bar'],
+    ['pintu masuk berupa teks', d => { d.lantai[0].pintuMasuk.x = 'tengah'; }, 'lantai 1: pintuMasuk'],
+  ])('%s', (_nama, rusak, bagian) => {
+    const d = salinDenah();
+    rusak(d);
+    expect(periksaDenah(d).join('\n')).toContain(bagian);
+  });
 });
