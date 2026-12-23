@@ -4,6 +4,7 @@ import { cafe, denah, menu } from '../src/data';
 import { isiBeranda } from '../src/halaman/beranda';
 import { posisiTur } from '../src/halaman/tur';
 import { bangunRuang, POT, sidikCahaya } from '../src/ruang/benda';
+import { bacaBenda } from '../alat/bacaBenda';
 import { diDalam, sidikDenah, TINGGI } from '../src/ruang/bangunan';
 import { JUMLAH_TITIK, pandanganTur } from '../src/ruang/jalur';
 
@@ -32,5 +33,5 @@ test('kamera tidak melewati tanaman pot', () => {
 });
 test('cahaya hasil hitungan cocok dengan denah sekarang (kalau gagal: npm run cahaya)', () => {
   expect(info.sidik).toBe(sidikDenah(denah));
-  expect(sidikCahaya(bangunRuang(denah).catatan)).toEqual(info.titik);
+  expect(sidikCahaya(bangunRuang(denah, undefined, undefined, bacaBenda()).catatan)).toEqual(info.titik);
 });

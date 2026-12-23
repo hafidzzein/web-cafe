@@ -5,10 +5,11 @@ import denahJson from '../src/data/denah.json';
 import type { Denah } from '../src/data/tipe';
 import { sidikDenah } from '../src/ruang/bangunan';
 import { bangunRuang } from '../src/ruang/benda';
+import { bacaBenda } from './bacaBenda';
 
 const tujuan = process.argv[2];
 mkdirSync(tujuan, { recursive: true });
-const r = bangunRuang(denahJson as Denah);
+const r = bangunRuang(denahJson as Denah, undefined, undefined, bacaBenda());
 r.akar.updateMatrixWorld(true);
 const potongan: Float32Array[] = [], daftar: object[] = [];
 let geser = 0;

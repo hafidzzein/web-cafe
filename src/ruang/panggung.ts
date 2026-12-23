@@ -1,11 +1,14 @@
+import { alamat } from '../lib/alamat';
 import {
   ACESFilmicToneMapping, DirectionalLight, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator,
-  PointLight, Scene, ShaderMaterial, ShadowMaterial, Vector3, WebGLRenderer,
+  PointLight, Scene, ShaderMaterial, ShadowMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer,
+  BackSide, MeshBasicMaterial,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Denah, Meja } from '../data/tipe';
 import { kendali, muatPanggang, muatTekstur, type Panggang, type Tekstur } from './bahan';
 import { bangunRuang, type Ruang } from './benda';
+import { muatBenda, type Benda } from './model';
 import { dindingPenuh, terhalang, TINGGI } from './bangunan';
 import { lantaiTitik, pandanganMeja, pandanganTur, type Pandangan } from './jalur';
 
@@ -32,6 +35,8 @@ export class Panggung {
   private readonly langit = new HemisphereLight('#e6f0f6', '#c9b592', 1.1);
   private readonly lampu: PointLight[] = [];
   private readonly dinding;
+  /** Foto taman di luar jendela, hanya tampak saat kamera ada di dalam. */
+  private readonly luar = new Mesh(new SphereGeometry(60, 48, 24), new MeshBasicMaterial({ side: BackSide, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
 
   private target = 0;
   private s = 0;
@@ -51,20 +56,31 @@ export class Panggung {
 
   /** Memuat bahan dan cahaya. Kalau cahaya hasil hitungan tidak ada atau tidak cocok, dipakai lampu biasa. */
   static async buat(kanvas: HTMLCanvasElement, denah: Denah, opsi: OpsiPanggung): Promise<Panggung> {
-    const [tekstur, panggang] = await Promise.all([
+    const [tekstur, panggang, benda] = await Promise.all([
       muatTekstur(),
       muatPanggang().catch(e => { console.warn('Cahaya hasil hitungan tidak bisa dimuat.', e); return undefined; }),
+      muatBenda().catch(e => { console.warn('Benda pindaian tidak bisa dimuat.', e); return undefined; }),
     ]);
-    return new Panggung(kanvas, denah, opsi, tekstur, panggang);
+    return new Panggung(kanvas, denah, opsi, tekstur, panggang, benda);
   }
 
-  private constructor(private readonly kanvas: HTMLCanvasElement, private readonly denah: Denah, private readonly opsi: OpsiPanggung, tekstur: Tekstur, panggang?: Panggang) {
+  private constructor(private readonly kanvas: HTMLCanvasElement, private readonly denah: Denah, private readonly opsi: OpsiPanggung, tekstur: Tekstur, panggang?: Panggang, benda?: Benda) {
     this.diam = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.renderer = new WebGLRenderer({ canvas: kanvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = ACESFilmicToneMapping;
-    try { this.ruang = bangunRuang(denah, tekstur, panggang); this.terpanggang = !!panggang; }
-    catch (e) { console.warn(e); this.ruang = bangunRuang(denah, tekstur); }
+    try { this.ruang = bangunRuang(denah, tekstur, panggang, benda); this.terpanggang = !!panggang; }
+    catch (e) { console.warn(e); this.ruang = bangunRuang(denah, tekstur, undefined, benda); }
     this.scene.add(this.ruang.akar);
+    this.luar.position.set(9, 1.6, 6.5);
+    this.luar.renderOrder = -1;
+    this.luar.visible = false;
+    this.scene.add(this.luar);
+    new TextureLoader().load(alamat('/ruang/langit.jpg'), peta => {
+      peta.colorSpace = SRGBColorSpace;
+      this.luar.material.map = peta;
+      this.luar.material.needsUpdate = true;
+      this.minta();
+    });
     const pmrem = new PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.42;
@@ -241,6 +257,8 @@ export class Panggung {
     kendali.uCampur2.value = lepas;
     this.bayangTanah.value.set(1 - utuh, utuh * (1 - lepas), lepas);
     const interior = halus((s - 0.55) / 0.35) * (1 - halus((s - 8.3) / 0.4));
+    this.luar.material.opacity = interior;
+    this.luar.visible = interior > 0.01 && !!this.luar.material.map;
     this.renderer.toneMappingExposure = this.terpanggang ? campur(1.0, 1.12, interior) : 1.15;
     if (this.terpanggang) return;
     this.langit.intensity = campur(1.1, 1.9, interior);

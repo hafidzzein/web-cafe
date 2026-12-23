@@ -109,6 +109,7 @@ Buka `src/data/menu.json`. Satu baris adalah satu makanan atau minuman:
 | `jenis` | `makanan` atau `minuman`. Enam baris makanan pertama tampil di meja putar; semua makanan tetap ada di daftar. |
 | `nama` | Nama yang tampil. |
 | `gambar` | Lokasi foto, lihat bagian berikutnya. |
+| `kredit` | Boleh dikosongkan. Nama fotografer dan lisensi, wajib untuk foto berlisensi CC BY. Hapus kalau fotonya diganti foto sendiri. |
 | `bahan`, `alergen` | Daftar, misalnya `["telur", "susu"]`. |
 | `vegetarian`, `tanpaGulaTambahan` | `true` atau `false`. |
 | `harga` | Angka rupiah tanpa titik, misalnya `25000`. Angka 1 sampai 99 ditolak, karena `25.000` terbaca sebagai 25. |
@@ -136,7 +137,7 @@ Foto harus sesuai dengan nama menunya.
 - [ ] `src/data/cafe.json`: nama, kalimat penjelas, status, jam, alamat, kontak, media sosial.
 - [ ] `src/data/menu.json`: semua 6 makanan dan 6 minuman, termasuk bahan, alergen, harga, dan gizi.
       Periksa alergen dengan teliti.
-- [ ] `public/menu/`: semua gambar masih ilustrasi.
+- [ ] `public/menu/`: foto contoh dari internet (CC0 atau CC BY, lihat `kredit` di menu.json) dan beberapa ilustrasi. Ganti dengan foto menu asli.
 - [ ] `src/data/denah.json`: ukuran ruang, letak meja, kursi, dan colokan sesuai tempat asli.
       Setelah itu ubah `contoh` menjadi `false`.
 - [ ] `src/halaman/beranda.ts`: teks tur (jumlah kursi, bilik, colokan) dan kalimat
@@ -159,3 +160,19 @@ Teks tur dan fasilitas ditulis terpisah dari denah, jadi **tidak ikut berubah** 
 jumlah kursi tiap zona, isi menu, nama `[nama cafe]`). Setelah data diganti dengan data asli,
 pemeriksaan itu akan gagal dan angkanya perlu disesuaikan.
 `npm run cek` (`tests/data.test.ts`) tidak mematok isi contoh, jadi tetap berlaku untuk data asli.
+
+## Salinan untuk dibagikan
+
+`npm run link` membangun situs di `.superpowers/link/` dengan alamat relatif, jadi bisa ditaruh di folder mana saja.
+
+## Bahan 3D dari internet
+
+Benda, permukaan, dan foto taman di luar jendela berasal dari [Poly Haven](https://polyhaven.com) (CC0, bebas dipakai tanpa kredit). Berkas aslinya tidak disimpan di git. Kalau mau mengolah ulang:
+
+- `python alat/permukaan.py <folder permukaan>` menulis tekstur di `public/ruang/`.
+- `blender -b --factory-startup --python alat/model.py -- <folder model>` menulis `public/ruang/benda*`.
+- `blender -b --factory-startup --python alat/langit.py -- <berkas .hdr>` menulis `public/ruang/langit.jpg`.
+- `python alat/daun.py <folder textures island_tree_02>` menulis ranting daun dan kulit pohon di `public/ruang/`.
+- `python alat/foto.py <folder foto>` memotong foto menu jadi persegi di `public/menu/`.
+
+Setelah mengganti benda, jalankan `npm run cahaya` lagi.

@@ -4,7 +4,7 @@ import {
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export type Bahan = 'polos' | 'plester' | 'kayu' | 'lantai' | 'batu' | 'ubin' | 'kain' | 'logam' | 'kaca' | 'nyala' | 'daun';
+export type Bahan = 'polos' | 'plester' | 'kayu' | 'lantai' | 'batu' | 'ubin' | 'kain' | 'kulit' | 'paving' | 'logam' | 'kaca' | 'nyala' | 'daun' | 'pepaga' | `m:${string}`;
 /** Bagian yang cahayanya dihitung bersama. */
 export type Suasana = '1' | '2' | 'luar';
 
@@ -111,11 +111,21 @@ export class Pahat {
       // Serat kayu selalu mengikuti sisi yang panjang.
       if (bahan === 'kayu' && dv > du) uv.setXY(i, v + geser, u + geser); else uv.setXY(i, u + geser, v + geser);
     }
-    h.setAttribute('uv', uv);
+    // Kulit pohon melingkari batang tepat satu ulangan gambar, supaya tidak ada sambungan.
+    if (bahan === 'pepaga') for (let i = 0; i < n; i++) uv.setXY(i, h.attributes.uv.getX(i) * 0.45, h.attributes.uv.getY(i) * k.length());
+    // Kartu ranting membawa letak gambarnya sendiri.
+    if (bahan !== 'daun') h.setAttribute('uv', uv);
     ekstra?.(h);
     const peta = besar && !!this.atlas;
     if (peta) this.atlas!.tambah(h);
     this.simpan(`${bahan}|${peta ? 1 : 0}`, h);
+    return this;
+  }
+
+  /** Benda pindaian: gambar dan warnanya sudah ikut bentuknya. */
+  pindaian(kunci: string, g: BufferGeometry, m: Matrix4): this {
+    const h = g.index ? g.toNonIndexed() : g.clone();
+    this.simpan(`m:${kunci}|0`, h.applyMatrix4(m));
     return this;
   }
 

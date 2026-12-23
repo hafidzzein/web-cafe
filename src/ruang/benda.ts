@@ -6,6 +6,7 @@ import type { Denah, Kotak, Lantai, Meja, Sisi } from '../data/tipe';
 import { jalurColokan, kotakSofa, posisiColokan, posisiKursi } from '../lib/meja';
 import { kendaliDinding, pabrikBahan, type KendaliDinding, type Panggang, type Tekstur } from './bahan';
 import { areaTeras, celahPintu, dindingBilik, lubangi, PLAFON, sidikDenah, sisaRentang, TEBAL, TEBAL_LANTAI, TINGGI, TINGGI_PINTU } from './bangunan';
+import type { Benda } from './model';
 import { Atlas, letak, Pahat, type Bahan, type Catatan } from './pahat';
 
 const W = {
@@ -16,8 +17,18 @@ const W = {
 const LANTAI: Record<string, string> = {
   kerja: '#d3a873', hening: '#a9bccb', bilik: '#b3a7c6', meeting: '#b3a7c6', baca: '#c98f74', teras: '#cbbfa8', taman: '#8aa884', servis: '#e4e4dc',
 };
-const BAHAN_LANTAI: Record<string, Bahan> = { hening: 'kain', bilik: 'kain', meeting: 'kain', servis: 'batu', teras: 'batu' };
+const BAHAN_LANTAI: Record<string, Bahan> = { hening: 'kain', bilik: 'kain', meeting: 'kain', servis: 'batu', teras: 'paving' };
 const SATU = new Vector3(1, 1, 1);
+
+// Benda pindaian; kosong berarti dipakai bentuk buatan sendiri.
+let pindaian: Benda = {};
+function taruh(p: Pahat, nama: string, x: number, y: number, z: number, putar = 0, skala = 1): boolean {
+  const bagian = pindaian[nama];
+  if (!bagian) return false;
+  const m = letak(x, y, z, putar, new Vector3(skala, skala, skala));
+  for (const b of bagian) p.pindaian(b.kunci, b.bentuk, m);
+  return true;
+}
 
 // ---------- Perabot. Semua menghadap +z, titik asal di lantai. ----------
 
@@ -30,8 +41,8 @@ function kursiRangka(): Pahat {
     for (const z of [-0.26, 0.24 - t]) p.kotak('logam', W.gelap, x, t, z, t, 0.62 - t, t);
   }
   for (const [y, z] of [[0.3, 0.17], [0.3, -0.22], [0.62, -0.26]]) p.kotak('logam', W.gelap, -0.27, y, z, 0.54, t, t);
-  p.kotak('kain', kain, -0.25, 0.33, -0.22, 0.5, 0.13, 0.46, 0.045);
-  p.tambah('kain', new RoundedBoxGeometry(0.5, 0.48, 0.12, 1, 0.045), kain, new Matrix4().makeRotationX(-0.13).setPosition(0, 0.68, -0.19));
+  p.kotak('kulit', kain, -0.25, 0.33, -0.22, 0.5, 0.13, 0.46, 0.045);
+  p.tambah('kulit', new RoundedBoxGeometry(0.5, 0.48, 0.12, 1, 0.045), kain, new Matrix4().makeRotationX(-0.13).setPosition(0, 0.68, -0.19));
   return p;
 }
 
@@ -99,8 +110,9 @@ function cangkir(): Pahat {
 }
 
 function piring(): Pahat {
-  return new Pahat().tabung('polos', W.keramik, 0, 0, 0, 0.125, 0.08, 0.018, 20).tabung('polos', '#c99a55', -0.03, 0.018, 0, 0.05, 0.055, 0.03, 9)
-    .tabung('polos', '#7f9f5c', 0.045, 0.018, 0.02, 0.035, 0.045, 0.03, 8).tabung('polos', '#b9583c', 0.03, 0.018, -0.05, 0.022, 0.026, 0.024, 8);
+  const p = new Pahat().tabung('polos', W.keramik, 0, 0, 0, 0.125, 0.08, 0.018, 20);
+  if (!taruh(p, 'croissant', 0, 0.016, 0, 0.6)) p.tabung('polos', '#c99a55', 0, 0.018, 0, 0.06, 0.07, 0.035, 9);
+  return p;
 }
 
 function buku(warna: string): Pahat {
@@ -119,7 +131,11 @@ function gambarMeja(p: Pahat, m: Meja): void {
   const kursi = m.zona === 'baca' ? kursiSantai('#b4694c') : m.zona === 'teras' ? kursiTeras() : kursiRangka();
   const sofa = kotakSofa(m);
   if (sofa) p.tempel(sofaPanjang(Math.max(sofa.w, sofa.h), m.kursi[m.sofa!]!, m.zona === 'hening' ? '#5b7f86' : '#b4694c'), letak(sofa.x + sofa.w / 2, 0, sofa.y + sofa.h / 2, HADAP[m.sofa!]));
-  for (const k of posisiKursi(m)) if (k.sisi !== m.sofa) p.tempel(kursi, letak(k.x, 0, k.y, HADAP[k.sisi]));
+  for (const k of posisiKursi(m)) if (k.sisi !== m.sofa) {
+    const r = HADAP[k.sisi];
+    // Kursi santai pindaian lebih dalam, jadi mundur sedikit dari meja.
+    if (m.zona !== 'baca' || !taruh(p, 'kursi', k.x - Math.sin(r) * 0.08, 0, k.y - Math.cos(r) * 0.08, r, 0.68)) p.tempel(kursi, letak(k.x, 0, k.y, HADAP[k.sisi]));
+  }
   if (m.zona === 'bilik') {
     p.kotak('kayu', W.kayu, m.x + 0.08, 0.71, m.y + 0.08, m.w - 0.16, 0.04, 0.52, 0.012);
     p.kotak('nyala', '#ffe9bd', m.x + 0.4, 1.75, m.y + 0.06, m.w - 0.8, 0.04, 0.03);
@@ -127,6 +143,7 @@ function gambarMeja(p: Pahat, m: Meja): void {
   } else if (m.zona === 'baca') {
     p.tabung('kayu', W.kayu, m.x + m.w / 2, 0.42, m.y + m.h / 2, m.w / 2, m.w / 2, 0.035, 28);
     p.tabung('logam', W.gelap, m.x + m.w / 2, 0, m.y + m.h / 2, 0.025, 0.16, 0.42, 14);
+    taruh(p, 'sukulen', m.x + m.w / 2 + 0.05, 0.455, m.y + m.h / 2 - 0.15, 0.4, 0.8);
     p.tempel(buku('#5d7c8a'), letak(m.x + 0.2, 0.455, m.y + 0.28, 0.5)).tempel(cangkir(), letak(m.x + 0.44, 0.455, m.y + 0.36));
   } else {
     const bersama = Math.max(m.w, m.h) > 2.6;
@@ -149,7 +166,7 @@ function gambarMeja(p: Pahat, m: Meja): void {
       else if (pola === 1 && m.zona === 'kerja') p.tempel(piring(), samping(0.3));
     });
   }
-  const jalur = jalurColokan(m), atas = jalur ? 0.782 : 0.752;
+  const jalur = jalurColokan(m), atas = jalur ? 0.782 : m.zona === 'baca' ? 0.457 : 0.752;
   if (jalur) {
     p.kotak('logam', W.rangka, jalur.x, 0.75, jalur.y, jalur.w, 0.03, jalur.h, 0.008);
     // Satu titik untuk tiap orang di kedua sisi: dua colokan berdampingan.
@@ -289,22 +306,26 @@ function acak(benih: number): () => number {
   return () => { benih = (benih * 16807) % 2147483647; return benih / 2147483647; };
 }
 
+/** Kartu ranting: dua bidang yang terlipat di tengah, bergambar beberapa helai daun. Pangkalnya di titik asal. */
 function daunGeometri(): BufferGeometry {
   const g = new BufferGeometry();
-  const t = [[0, 0, 0], [0.24, 0.4, 0.05], [0, 0.5, -0.03], [-0.24, 0.4, 0.05], [0, 1, 0.12]];
-  const u = [0, 1, 2, 0, 2, 3, 1, 4, 2, 2, 4, 3];
+  const t = [[-0.5, 0, 0.12], [0, 0, 0], [0.5, 0, 0.12], [-0.5, 1, 0.2], [0, 1, 0.08], [0.5, 1, 0.2]];
+  const u = [0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4];
   g.setAttribute('position', new BufferAttribute(new Float32Array(u.flatMap(i => t[i])), 3));
   g.setAttribute('normal', new BufferAttribute(new Float32Array(u.flatMap(() => [0, 0.25, 0.97])), 3));
+  g.setAttribute('uv', new BufferAttribute(new Float32Array(u.flatMap(i => [t[i][0] + 0.5, t[i][1]])), 2));
   return g;
 }
 
 /** Titik yang keluar batas dikembalikan ke dalam, tersebar supaya tidak membentuk bidang rata. */
 const jepit = (v: number, a: number, w: number, acak: number) => (v < a ? a + acak * 0.35 : v > a + w ? a + w - acak * 0.35 : v);
 
-/** Rumpun daun: titik di permukaan beberapa bola, menghadap ke luar. */
+/** Rumpun daun: ranting di permukaan beberapa bola, menghadap ke luar. jumlah dan ukuran dihitung per helai daun. */
 function rumpun(p: Pahat, bola: [number, number, number, number][], jumlah: number, ukuran: number, benih: number, batas?: Kotak): void {
+  jumlah = Math.round(jumlah / 3.2);
+  ukuran *= 2.9;
   const r = acak(benih), q = new Quaternion(), v = new Vector3(), depan = new Vector3(0, 0, 1), satu = daunGeometri(), n = satu.attributes.position.count;
-  const pos = new Float32Array(jumlah * n * 3), nor = new Float32Array(jumlah * n * 3), war = new Float32Array(jumlah * n * 3), t = new Vector3(), m = new Matrix4();
+  const pos = new Float32Array(jumlah * n * 3), nor = new Float32Array(jumlah * n * 3), war = new Float32Array(jumlah * n * 3), uv = new Float32Array(jumlah * n * 2), t = new Vector3(), m = new Matrix4();
   for (let i = 0; i < jumlah; i++) {
     const [x, y, z, j] = bola[i % bola.length];
     v.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize();
@@ -317,7 +338,11 @@ function rumpun(p: Pahat, bola: [number, number, number, number][], jumlah: numb
     const c = new Color(W.daun[Math.floor(r() * 4)]).multiplyScalar(0.75 + 0.4 * r());
     for (let k = 0; k < n; k++) {
       const o = (i * n + k) * 3;
-      t.fromBufferAttribute(satu.attributes.position, k).applyMatrix4(m).toArray(pos, o);
+      t.fromBufferAttribute(satu.attributes.position, k).applyMatrix4(m);
+      // Ujung ranting tidak boleh menembus kaca taman.
+      if (batas) { t.x = Math.min(Math.max(t.x, batas.x - 0.13), batas.x + batas.w + 0.13); t.z = Math.min(Math.max(t.z, batas.y - 0.13), batas.y + batas.h + 0.13); }
+      t.toArray(pos, o);
+      uv.set([satu.attributes.uv.getX(k), satu.attributes.uv.getY(k)], (i * n + k) * 2);
       t.fromBufferAttribute(satu.attributes.normal, k).applyQuaternion(q).normalize().toArray(nor, o);
       war.set([c.r, c.g, c.b], o);
     }
@@ -326,18 +351,19 @@ function rumpun(p: Pahat, bola: [number, number, number, number][], jumlah: numb
   g.setAttribute('position', new BufferAttribute(pos, 3));
   g.setAttribute('normal', new BufferAttribute(nor, 3));
   g.setAttribute('color', new BufferAttribute(war, 3));
+  g.setAttribute('uv', new BufferAttribute(uv, 2));
   p.tambah('daun', g, '#fff');
 }
 
 function pohon(besar: number, benih: number, daun = 1500, batas?: Kotak): Pahat {
   const p = new Pahat(), r = acak(benih), t = 3.1 * besar;
-  p.tabung('kayu', '#86694c', 0, 0, 0, 0.045, 0.075, t, 9);
+  p.tabung('pepaga', '#8f7c66', 0, 0, 0, 0.045, 0.075, t, 12);
   const bola: [number, number, number, number][] = [[0, t + 0.75 * besar, 0, 0.62 * besar]];
   for (let i = 0; i < 6; i++) {
     const a = i * 1.05 + r() * 0.5, j = (0.5 + r() * 0.25) * besar, y = t + (r() * 0.9 - 0.15) * besar;
     const ujung = new Vector3(Math.cos(a) * j, y, Math.sin(a) * j), pangkal = new Vector3(0, t * (0.7 + 0.04 * i), 0);
     const arah = ujung.clone().sub(pangkal), panjang = arah.length();
-    p.tambah('kayu', new CylinderGeometry(0.012, 0.03, panjang, 6), '#86694c',
+    p.tambah('pepaga', new CylinderGeometry(0.012, 0.03, panjang, 7), '#8f7c66',
       new Matrix4().compose(pangkal.clone().add(ujung).multiplyScalar(0.5), new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), arah.normalize()), SATU));
     bola.push([ujung.x, ujung.y, ujung.z, (0.42 + r() * 0.16) * besar]);
   }
@@ -347,6 +373,12 @@ function pohon(besar: number, benih: number, daun = 1500, batas?: Kotak): Pahat 
 
 function tanamanPot(p: Pahat, pot: Pot): void {
   const s = pot.besar, dasar = 0;
+  // Dua jenis tanaman bergantian menurut letaknya.
+  const tinggi = Math.round(pot.x + pot.y) % 2 === 0, nama = tinggi ? 'pot1' : 'pot2', skala = s * (tinggi ? 0.92 : 1.15);
+  if (taruh(p, nama, pot.x, dasar, pot.y, pot.x * 2.3 + pot.y, skala)) {
+    p.tabung('polos', W.tanah, pot.x, dasar + (tinggi ? 0.46 : 0.28) * skala, pot.y, 0.19 * skala, 0.19 * skala, 0.02, 14);
+    return;
+  }
   p.tabung('polos', '#b9b3a6', pot.x, dasar, pot.y, 0.2 * s, 0.15 * s, 0.36 * s, 18).tabung('polos', W.tanah, pot.x, dasar + 0.35 * s, pot.y, 0.18 * s, 0.18 * s, 0.02, 14);
   for (let i = 0; i < 4; i++) p.tabung('polos', '#6f7f56', pot.x + Math.cos(i * 1.7) * 0.05 * s, dasar + 0.35 * s, pot.y + Math.sin(i * 1.7) * 0.05 * s, 0.008, 0.012, 0.6 * s, 5);
   rumpun(p, [[pot.x, dasar + 0.95 * s, pot.y, 0.27 * s], [pot.x + 0.1 * s, dasar + 0.75 * s, pot.y + 0.08 * s, 0.22 * s], [pot.x - 0.1 * s, dasar + 1.2 * s, pot.y - 0.05 * s, 0.22 * s]],
@@ -392,7 +424,14 @@ function dapurDanBar(p: Pahat, bar: Kotak, dapur: Kotak): void {
   // Etalase roti
   const ey = bar.y + 0.7;
   p.kotak('kaca', W.logam, x, t, ey, 0.42, 0.38, 0.95).kotak('logam', W.rangka, x, t + 0.38, ey, 0.42, 0.015, 0.95).kotak('kayu', W.kayu, x + 0.02, t + 0.18, ey + 0.02, 0.38, 0.012, 0.91);
-  for (let i = 0; i < 8; i++) p.tambah('polos', new SphereGeometry(0.055, 9, 7), ['#c98f4e', '#b87a3e', '#d9ad6d'][i % 3], new Matrix4().makeScale(1.2, 0.7, 1).setPosition(x + 0.13 + (i % 2) * 0.17, t + (i < 4 ? 0.04 : 0.23), ey + 0.17 + (i % 4) * 0.2));
+  // Croissant di kedua rak, kue wortel di rak bawah.
+  for (let i = 0; i < 4; i++) for (const d of [0.12, 0.31]) taruh(p, 'croissant', x + d, t + 0.192, ey + 0.14 + i * 0.22, 1.4 + i * 0.25 + d);
+  for (const [d, z] of [[0.12, 0.14], [0.3, 0.2], [0.13, 0.34]]) taruh(p, 'croissant', x + d, t, ey + z, 1.2 + z * 3);
+  taruh(p, 'kue', x + 0.21, t, ey + 0.68, 0.7);
+  // Talenan kecil di antara etalase dan penggiling kopi, tanaman di ujung bar.
+  p.kotak('kayu', W.kayu, x + 0.08, t, bar.y + 1.665, 0.3, 0.022, 0.22, 0.008);
+  for (const [z, a] of [[1.72, 0.1], [1.83, -0.12]]) taruh(p, 'croissant', x + 0.23, t + 0.022, bar.y + z, a);
+  taruh(p, 'sukulen', x + 0.2, t, bar.y + bar.h - 0.3, 1);
   p.kotak('polos', W.gelap, x + 0.05, t, bar.y + 0.2, 0.2, 0.2, 0.28, 0.02);
   // Dapur: meja kerja di sisi barat dan utara, kompor, dan rak
   const s = dapur.x;
@@ -426,6 +465,10 @@ function rakBuku(p: Pahat, k: Kotak): void {
   for (let j = 0; j <= 6; j++) p.kotak('kayu', W.kayu, k.x, j * 0.39, k.y, k.w, 0.035, k.h);
   for (let i = 0; i < kolom; i++) for (let j = 0; j < 6; j++) {
     let x = k.x + 0.06 + k.w * i / kolom;
+    // Beberapa petak diisi benda pindaian, sisanya buku sederhana.
+    const petak = i * 7 + j * 3;
+    if (petak % 9 === 2 && taruh(p, 'buku', x + 0.3, j * 0.39 + 0.035, k.y + 0.17)) continue;
+    if (petak % 17 === 5 && taruh(p, j % 2 ? 'vas' : 'sukulen', x + 0.3, j * 0.39 + 0.035, k.y + 0.17, petak, j % 2 ? 0.72 : 1.1)) continue;
     const akhir = k.x + k.w * (i + 1) / kolom - 0.08 - r() * 0.4;
     while (x < akhir) {
       const w = 0.022 + r() * 0.03, t = 0.2 + r() * 0.11;
@@ -492,7 +535,8 @@ function halaman(d: Denah): Pahat {
   const semak: [number, number, number, number][] = [];
   for (let x = 0.3; x < l.w - 0.2; x += 0.34) if (Math.abs(x - 8.3) > 1.7) semak.push([x, 0.02 + r() * 0.1, z + 0.75 + r() * 0.2, 0.3 + r() * 0.1]);
   rumpun(p, semak, semak.length * 46, 0.13, 23);
-  for (const [a, b] of [[0, 6.7], [9.9, l.w]]) p.kotak('batu', '#b9b5a9', a, -0.32, z + 0.4, b - a, 0.3, 0.85);
+  for (const [i, x] of [1.1, 3.4, 5.7, 11.2, 13.9, 16.6].entries()) taruh(p, i % 2 ? 'semak' : 'pakis1', x, -0.04, z + 0.8, i * 1.7, i % 2 ? 0.55 : 0.75);
+  for (const [a, b] of [[0, 6.7], [9.9, l.w]]) p.kotak('paving', '#b9b5a9', a, -0.32, z + 0.4, b - a, 0.3, 0.85);
   return p;
 }
 
@@ -520,14 +564,15 @@ function pasangCahaya(d: Denah, catatan: Catatan[], p: Panggang): void {
   }
 }
 
-export function bangunRuang(d: Denah, tekstur?: Tekstur, panggang?: Panggang): Ruang {
+export function bangunRuang(d: Denah, tekstur?: Tekstur, panggang?: Panggang, benda: Benda = {}): Ruang {
+  pindaian = benda;
   const akar = new Group(), catatan: Catatan[] = [], atlas1 = new Atlas(), atlas2 = new Atlas();
   const [l1, l2] = [1, 2].map(n => d.lantai.find(l => l.nomor === n)!);
   const t = d.taman, T = 0.2;
 
   // Alas dan lantai 1
   const alas = new Pahat(atlas1).kotak('batu', '#b9b9b1', -T, -0.32, -T, l1.w + 2 * T, 0.3, l1.h + 2 * T);
-  if (l1.pintuMasuk) alas.kotak('batu', '#c4c3ba', l1.pintuMasuk.x - 0.6, -0.32, l1.h + T, l1.pintuMasuk.w + 1.2, 0.29, 2.4);
+  if (l1.pintuMasuk) alas.kotak('paving', '#c4c3ba', l1.pintuMasuk.x - 0.6, -0.32, l1.h + T, l1.pintuMasuk.w + 1.2, 0.29, 2.4);
 
   const p1 = isiLantai(d, l1, atlas1);
   const dapur = l1.area.filter(a => a.jenis === 'servis').at(-1)!;
@@ -565,7 +610,9 @@ export function bangunRuang(d: Denah, tekstur?: Tekstur, panggang?: Panggang): R
   const r = acak(31), semak: [number, number, number, number][] = [];
   for (let i = 0; i < 26; i++) semak.push([t.x + 0.3 + r() * (t.w - 0.6), 0.2 + r() * 0.16, t.y + 0.3 + r() * (t.h - 0.6), 0.2 + r() * 0.14]);
   const pSemak = new Pahat();
-  rumpun(pSemak, semak, 1900, 0.12, 5);
+  rumpun(pSemak, semak, pindaian.pakis1 ? 1100 : 1900, 0.1, 5, { x: t.x + 0.2, y: t.y + 0.2, w: t.w - 0.4, h: t.h - 0.4 });
+  for (const [i, [x, z, s]] of [[0.75, 0.7, 0.85], [1.85, 0.65, 0.7], [2.85, 1.1, 0.8], [0.7, 2.0, 0.75], [2.8, 2.55, 0.85], [1.15, 3.1, 0.75], [2.05, 3.15, 0.7]].entries()) taruh(pSemak, i % 2 ? 'pakis2' : 'pakis1', t.x + x, 0.1, t.y + z, i * 2.1, s);
+  for (const [x, z] of [[1.55, 1.3], [2.3, 2.3]]) taruh(pSemak, 'semak', t.x + x, 0.1, t.y + z, x * 3, 0.6);
 
   // Lantai 2: pelat, isi, serta lampu dan balok lantai 1 yang menempel di pelat
   const p2 = isiLantai(d, l2, atlas2);
@@ -596,7 +643,7 @@ export function bangunRuang(d: Denah, tekstur?: Tekstur, panggang?: Panggang): R
   for (let i = 0; i <= 3; i++) pa.kotak('logam', W.rangka, t.x + (t.w - 0.05) * i / 3, PLAFON + 0.08, t.y, 0.05, 0.1, t.h).kotak('logam', W.rangka, t.x, PLAFON + 0.08, t.y + (t.h - 0.05) * i / 3, t.w, 0.1, 0.05);
   d.meja.filter(m => m.lantai === 2).forEach(m => gantung(pa, m, 0));
 
-  const bahan = pabrikBahan(tekstur, panggang, { 1: dinding1.kendali, 2: dinding2.kendali, luar: dinding1.kendali });
+  const bahan = pabrikBahan(tekstur, panggang, { 1: dinding1.kendali, 2: dinding2.kendali, luar: dinding1.kendali }, benda);
   const pt1 = new Pahat(atlas1), pt2 = new Pahat();
   tirai(pt1, l1);
   tirai(pt2, l2);

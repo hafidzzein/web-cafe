@@ -1,3 +1,4 @@
+import { alamat } from '../lib/alamat';
 import type { Cafe } from '../data/tipe';
 import { esc } from '../lib/html';
 
@@ -6,7 +7,7 @@ export type Halaman = 'beranda' | 'meja' | 'menu' | 'info';
 /** Mengganti isi body dengan kerangka situs, lalu mengembalikan <main> yang masih kosong. */
 export function pasangKerangka(aktif: Halaman, c: Cafe): HTMLElement {
   const tautan = (href: string, teks: string, halaman?: Halaman, kelas = '') =>
-    `<a href="${href}"${kelas && ` class="${kelas}"`}${halaman === aktif ? ' aria-current="page"' : ''}>${esc(teks)}</a>`;
+    `<a href="${alamat(href)}"${kelas && ` class="${kelas}"`}${halaman === aktif ? ' aria-current="page"' : ''}>${esc(teks)}</a>`;
 
   document.body.innerHTML = '<a class="lompat" href="#isi">Langsung ke isi</a>'
     + '<header class="kepala"><nav aria-label="Utama">'

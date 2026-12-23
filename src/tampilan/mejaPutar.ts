@@ -1,3 +1,4 @@
+import { alamat } from '../lib/alamat';
 import type { ItemMenu } from '../data/tipe';
 import { esc } from '../lib/html';
 import { tampilGizi, tampilHarga } from '../lib/menu';
@@ -30,7 +31,7 @@ export function pasangMejaPutar(wadah: HTMLElement, makanan: ItemMenu[]): void {
 
   const piring = makanan.map((m, i) =>
     `<button type="button" class="piring" data-i="${i}" style="--a:${sudutPiring(i, n)}deg">`
-    + `<img src="${esc(m.gambar)}" alt="" width="400" height="400" draggable="false"></button>`,
+    + `<img src="${esc(alamat(m.gambar))}" alt="" width="400" height="400" draggable="false"></button>`,
   ).join('');
   wadah.innerHTML = `<section class="putar" aria-label="Meja putar makanan" style="--n:${n}"><div class="putar-isi">`
     + `<div class="putar-panggung"><div class="meja">${piring}</div></div>`

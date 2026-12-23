@@ -1,3 +1,4 @@
+import { alamat } from '../lib/alamat';
 import type { Denah } from '../data/tipe';
 import { kartuMeja } from '../tampilan/kartuMeja';
 import type { Panggung, Tanda } from '../ruang/panggung';
@@ -88,13 +89,17 @@ export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
   }
 
   // ---------- Kartu meja ----------
+  // Halaman juga bergeser sendiri saat huruf dan gambar selesai dimuat; itu tidak boleh menutup kartu.
+  let digulir = false;
+  for (const e of ['wheel', 'touchmove', 'pointerdown', 'keydown']) addEventListener(e, () => { digulir = true; }, { passive: true, capture: true });
   let mejaKini: number | null = null, scrollBuka = 0, asal: HTMLElement | null = null;
   function bukaMeja(id: number, langsung = false): void {
     const m = d.meja.find(x => x.id === id)!;
     asal = document.activeElement as HTMLElement | null;
     mejaKini = id;
     scrollBuka = scrollY;
-    kartu.innerHTML = kartuMeja(m, true) + `<p class="aksi"><button type="button" class="tombol" data-tutup>Kembali ke tur</button><a href="/meja/?${m.lantai === 2 ? 'lantai=2&' : ''}meja=${id}">Lihat di denah</a></p>`;
+    digulir = false;
+    kartu.innerHTML = kartuMeja(m, true) + `<p class="aksi"><button type="button" class="tombol" data-tutup>Kembali ke tur</button><a href="${alamat(`/meja/?${m.lantai === 2 ? 'lantai=2&' : ''}meja=${id}`)}">Lihat di denah</a></p>`;
     kartu.hidden = false;
     akar.classList.add('lihat-meja');
     if (langsung) panggung.keMeja(m, true);
@@ -142,7 +147,7 @@ export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
   }
   addEventListener('scroll', () => {
     if (akar.classList.contains('pembuka-jalan') && scrollY > 8) panggung.lewati();
-    if (mejaKini !== null && Math.abs(scrollY - scrollBuka) > 60) tutupMeja(false);
+    if (mejaKini !== null && digulir && Math.abs(scrollY - scrollBuka) > 60) tutupMeja(false);
     ikuti();
   }, { passive: true });
 
@@ -157,7 +162,7 @@ export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
     tombolDaftar.setAttribute('aria-expanded', 'false');
   });
   tombolDaftar.addEventListener('click', () => tombolDaftar.setAttribute('aria-expanded', String(akar.classList.toggle('daftar-buka'))));
-  document.querySelector('header a[href="/#tur"]')?.addEventListener('click', e => { e.preventDefault(); keTitik(1); });
+  document.querySelector('header a[href$="#tur"]')?.addEventListener('click', e => { e.preventDefault(); keTitik(1); });
 
   // ---------- Pembuka ----------
   const selesai = () => { akar.classList.remove('pembuka-jalan'); sudah.set(); };

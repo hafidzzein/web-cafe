@@ -8,6 +8,7 @@
     "build": "npm run cek && tsc --noEmit && vite build",
     "cek": "vitest run tests/data.test.ts",
     "cahaya": "node alat/cahaya.mjs",
+    "link": "node alat/link.mjs",
     "preview": "vite preview",
     "test": "vitest run"
   },

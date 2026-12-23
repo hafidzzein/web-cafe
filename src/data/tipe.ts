@@ -29,4 +29,5 @@ export interface ItemMenu {
   bahan: string[]; alergen: string[]; vegetarian: boolean; tanpaGulaTambahan: boolean;
   harga: number | null; kalori: number | null; protein: number | null;
   gula: number | null; kafein: number | null; contoh: boolean;
+  kredit?: string;           // wajib untuk foto berlisensi CC BY
 }

@@ -17,7 +17,8 @@
 #daftar-menu h3 { margin-top: 2rem; }
 #daftar-menu ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
 #daftar-menu li { min-width: 0; padding: 1rem 1.25rem; scroll-margin-top: 1rem; }
-#daftar-menu img { display: block; width: 100%; max-width: 14rem; height: auto; margin: 0 auto .75rem; }
+#daftar-menu img { display: block; width: 100%; max-width: 14rem; height: auto; margin: 0 auto .75rem; border-radius: 10px; }
+#daftar-menu .kredit { margin: .5rem 0 0; font-size: .75rem; color: var(--sekunder); }
 #daftar-menu li p { margin-bottom: .5rem; }
 #daftar-menu dl { padding: 0; }
 #daftar-menu dl div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .75rem; padding-block: .25rem; border-top: 1px solid var(--garis); }
@@ -38,7 +39,7 @@ body { container-type: inline-size; }
 .meja { position: absolute; top: calc(var(--d) / -2); left: calc(50% - var(--d) / 2); width: var(--d); height: var(--d); background: var(--kayu); border: 2px solid var(--sekunder); border-radius: 50%; transform: rotate(calc(var(--depan) + var(--sudut, 0deg))); }
 /* Tiap piring diputar balik supaya gambarnya tetap tegak. */
 .piring { position: absolute; top: 36%; left: 36%; width: 28%; height: 28%; padding: 0; background: none; border: 0; border-radius: 50%; cursor: pointer; transform: rotate(var(--a)) translateY(calc(var(--d) * -.34)) rotate(calc(-1 * (var(--a) + var(--depan) + var(--sudut, 0deg)))); }
-.piring img { display: block; width: 100%; height: 100%; }
+.piring img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 
 .putar-samping { min-width: 0; padding-inline: clamp(1rem, 4vw, 2.5rem); }
 /* Tinggi tetap supaya tombol tidak bergeser saat teks berganti. */

@@ -1,3 +1,4 @@
+import { alamat } from '../lib/alamat';
 import type { Denah, Meja } from '../data/tipe';
 import { bacaAlamat, cocok, lepas, pasang, tulisAlamat, type Syarat } from '../lib/filterMeja';
 import { jumlahKursi, NAMA_ZONA } from '../lib/meja';
@@ -110,7 +111,7 @@ export function isiMeja(main: HTMLElement, d: Denah): void {
 
     const terpilih = d.meja.find(m => m.id === k.meja);
     kartu.innerHTML = terpilih
-      ? kartuMeja(terpilih, cocok(terpilih, k.filter)) + `<p><a class="tombol" href="/?meja=${terpilih.id}">Lihat di 3D</a></p>`
+      ? kartuMeja(terpilih, cocok(terpilih, k.filter)) + `<p><a class="tombol" href="${alamat(`/?meja=${terpilih.id}`)}">Lihat di 3D</a></p>`
       : PETUNJUK;
 
     if (fokus) satu<HTMLElement | SVGElement>(fokus)?.focus({ preventScroll: true });

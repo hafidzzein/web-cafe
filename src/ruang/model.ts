@@ -1,0 +1,46 @@
+// Benda hasil pindaian (Poly Haven, CC0). Berkasnya dibuat oleh alat/model.py.
+import { alamat } from '../lib/alamat';
+import { ambilBiner } from './biner';
+import { BufferAttribute, BufferGeometry, SRGBColorSpace, TextureLoader, type Texture } from 'three';
+
+export interface InfoBagian {
+  kunci: string; model: string; n: number; i: number; tembus: boolean;
+  lo: number[]; hi: number[]; ulo: number[]; uhi: number[];
+  pos: number; nor: number; uv: number; warna: number; indeks: number;
+}
+export interface Bagian { kunci: string; tembus: boolean; bentuk: BufferGeometry; peta?: Texture }
+export type Benda = Record<string, Bagian[]>;
+
+export function uraiBenda(info: InfoBagian[], isi: ArrayBuffer): Benda {
+  const hasil: Benda = {};
+  const rentang = (a: Uint16Array, lo: number[], hi: number[], k: number) => Float32Array.from(a, (v, i) => lo[i % k] + v / 65535 * (hi[i % k] - lo[i % k]));
+  for (const b of info) {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(rentang(new Uint16Array(isi, b.pos, b.n * 3), b.lo, b.hi, 3), 3));
+    g.setAttribute('normal', new BufferAttribute(Float32Array.from(new Int8Array(isi, b.nor, b.n * 3), v => v / 127), 3));
+    g.setAttribute('uv', new BufferAttribute(rentang(new Uint16Array(isi, b.uv, b.n * 2), b.ulo, b.uhi, 2), 2));
+    g.setAttribute('color', new BufferAttribute(Float32Array.from(new Uint8Array(isi, b.warna, b.n * 3), v => v / 255), 3));
+    g.setIndex(new BufferAttribute(new Uint16Array(isi, b.indeks, b.i), 1));
+    (hasil[b.model] ??= []).push({ kunci: b.kunci, tembus: b.tembus, bentuk: g });
+  }
+  return hasil;
+}
+
+export async function muatBenda(): Promise<Benda> {
+  const ambil = async (nama: string) => {
+    const r = await fetch(alamat(`/ruang/${nama}`));
+    if (!r.ok) throw new Error(`${nama}: ${r.status}`);
+    return r;
+  };
+  const [info, isi] = await Promise.all([
+    ambil('benda.json').then(r => r.json() as Promise<InfoBagian[]>),
+    ambilBiner('benda.dat'),
+  ]);
+  const benda = uraiBenda(info, isi), muat = new TextureLoader();
+  await Promise.all(Object.values(benda).flat().map(async b => {
+    b.peta = await muat.loadAsync(alamat(`/ruang/benda/${b.kunci}.webp`));
+    b.peta.colorSpace = SRGBColorSpace;
+    b.peta.anisotropy = 4;
+  }));
+  return benda;
+}

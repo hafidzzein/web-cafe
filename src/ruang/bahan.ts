@@ -1,21 +1,27 @@
-import { DoubleSide, LinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2, type Material, type Texture } from 'three';
+import { alamat } from '../lib/alamat';
+import { DoubleSide, FrontSide, LinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2, type Material, type Texture } from 'three';
+import { ambilBiner } from './biner';
 import { PLAFON } from './bangunan';
+import type { Benda } from './model';
 import type { Bahan, Suasana } from './pahat';
 
-type Nama = 'kayu' | 'lantai' | 'lantai_n' | 'kain' | 'kain_n' | 'plester' | 'batu' | 'ubin' | 'ubin_n';
+type Nama = 'kayu' | 'kayu_n' | 'kayu_r' | 'lantai' | 'lantai_n' | 'lantai_r' | 'kulit' | 'kulit_n' | 'kulit_r' | 'kain' | 'kain_n' | 'plester' | 'plester_n' | 'paving' | 'paving_n' | 'batu' | 'ubin' | 'ubin_n' | 'daun' | 'pepaga' | 'pepaga_n';
 export type Tekstur = Record<Nama, Texture>;
 
 /** Ukuran nyata satu ulangan gambar, dalam meter. */
-const UKURAN: Record<Nama, number> = { kayu: 1.5, lantai: 2, lantai_n: 2, kain: 0.22, kain_n: 0.22, plester: 2, batu: 1.4, ubin: 1, ubin_n: 1 };
+const UKURAN: Record<Nama, number> = {
+  kayu: 1.8, kayu_n: 1.8, kayu_r: 1.8, lantai: 1.7, lantai_n: 1.7, lantai_r: 1.7, kulit: 0.45, kulit_n: 0.45, kulit_r: 0.45,
+  kain: 0.3, kain_n: 0.3, plester: 2, plester_n: 2, paving: 1.8, paving_n: 1.8, batu: 1.4, ubin: 1, ubin_n: 1, daun: 1, pepaga: 0.45, pepaga_n: 0.45,
+};
 
 export async function muatTekstur(): Promise<Tekstur> {
   const muat = new TextureLoader();
   const isi = await Promise.all((Object.keys(UKURAN) as Nama[]).map(async nama => {
-    const t = await muat.loadAsync(`/ruang/${nama}.jpg`);
+    const t = await muat.loadAsync(alamat(`/ruang/${nama}.${nama === 'daun' ? 'webp' : 'jpg'}`));
     t.wrapS = t.wrapT = RepeatWrapping;
     t.repeat.set(1 / UKURAN[nama], 1 / UKURAN[nama]);
     t.anisotropy = 8;
-    if (!nama.endsWith('_n')) t.colorSpace = SRGBColorSpace;
+    if (!/_[nr]$/.test(nama)) t.colorSpace = SRGBColorSpace;
     return [nama, t] as const;
   }));
   return Object.fromEntries(isi) as Tekstur;
@@ -33,15 +39,15 @@ function susunTitik(isi: ArrayBuffer): Uint8Array {
 
 export async function muatPanggang(): Promise<Panggang> {
   const ambil = async (nama: string) => {
-    const r = await fetch(`/ruang/${nama}`);
+    const r = await fetch(alamat(`/ruang/${nama}`));
     if (!r.ok) throw new Error(`${nama}: ${r.status}`);
     return r;
   };
   const muat = new TextureLoader();
-  const peta = async (nama: string) => { const t = await muat.loadAsync(`/ruang/${nama}.webp`); t.generateMipmaps = false; t.minFilter = LinearFilter; return t; };
+  const peta = async (nama: string) => { const t = await muat.loadAsync(alamat(`/ruang/${nama}.webp`)); t.generateMipmaps = false; t.minFilter = LinearFilter; return t; };
   const [info, titik, petaA, petaB, petaB2, petaC, tanah] = await Promise.all([
     ambil('cahaya.json').then(r => r.json() as Promise<{ sidik: string; rentang: number; titik: number[] }>),
-    ambil('titik.dat').then(r => new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(susunTitik),
+    ambilBiner('titik.dat').then(susunTitik),
     peta('cahaya-1a'), peta('cahaya-1b'), peta('cahaya-2b'), peta('cahaya-2c'), peta('tanah'),
   ]);
   return { petaA, petaB, petaB2, petaC, tanah, titik, jumlah: info.titik, sidik: info.sidik, rentang: info.rentang };
@@ -65,18 +71,25 @@ const POTONG_DINDING = `
   transformed.y = min(transformed.y, batas);
   if (g <= 0. || aAwal.y >= batas) transformed = vec3(aAwal.x, aAwal.y, aAwal.z);`;
 
-export function pabrikBahan(t: Tekstur | undefined, p: Panggang | undefined, dindingKe: Record<Suasana, KendaliDinding>) {
+export function pabrikBahan(t: Tekstur | undefined, p: Panggang | undefined, dindingKe: Record<Suasana, KendaliDinding>, benda?: Benda) {
+  const pindaian = new Map(Object.values(benda ?? {}).flat().map(b => [`m:${b.kunci}`, b]));
   const jadi = new Map<string, Material>();
   const dasar = (b: Bahan): ConstructorParameters<typeof MeshStandardMaterial>[0] => {
+    const s = pindaian.get(b);
+    if (s) return { map: s.peta, vertexColors: false, roughness: 0.7, alphaTest: s.tembus ? 0.5 : 0, side: s.tembus ? DoubleSide : FrontSide };
     switch (b) {
-      case 'kayu': return { map: t?.kayu, roughness: 0.55 };
-      case 'lantai': return { map: t?.lantai, normalMap: t?.lantai_n, normalScale: new Vector2(0.5, 0.5), roughness: 0.42 };
+      // Peta kekasaran dinormalkan ke rata-rata 0,5, jadi angka di sini dua kali kekasaran yang dimaksud.
+      case 'kayu': return { map: t?.kayu, normalMap: t?.kayu_n, normalScale: new Vector2(0.45, 0.45), roughnessMap: t?.kayu_r, roughness: t ? 0.9 : 0.55 };
+      case 'lantai': return { map: t?.lantai, normalMap: t?.lantai_n, normalScale: new Vector2(0.55, 0.55), roughnessMap: t?.lantai_r, roughness: t ? 0.7 : 0.42 };
+      case 'kulit': return { map: t?.kulit, normalMap: t?.kulit_n, normalScale: new Vector2(0.8, 0.8), roughnessMap: t?.kulit_r, roughness: t ? 0.92 : 0.55 };
+      case 'paving': return { map: t?.paving, normalMap: t?.paving_n, roughness: 0.85 };
       case 'batu': return { map: t?.batu, roughness: 0.35 };
       case 'ubin': return { map: t?.ubin, normalMap: t?.ubin_n, normalScale: new Vector2(0.7, 0.7), roughness: 0.16 };
       case 'kain': return { map: t?.kain, normalMap: t?.kain_n, normalScale: new Vector2(0.6, 0.6), roughness: 0.95 };
-      case 'plester': return { map: t?.plester, roughness: 0.92 };
+      case 'plester': return { map: t?.plester, normalMap: t?.plester_n, normalScale: new Vector2(0.6, 0.6), roughness: 0.92 };
       case 'logam': return { roughness: 0.38, metalness: 0.35 };
-      case 'daun': return { roughness: 0.6, side: DoubleSide };
+      case 'daun': return { map: t?.daun, alphaTest: t ? 0.4 : 0, roughness: 0.55, side: DoubleSide };
+      case 'pepaga': return { map: t?.pepaga, normalMap: t?.pepaga_n, roughness: 0.95 };
       case 'nyala': return { emissive: '#ffe2ae', emissiveIntensity: 1.1 };
       default: return { roughness: 0.6 };
     }

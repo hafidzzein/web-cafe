@@ -1,18 +1,19 @@
+import { alamat } from '../lib/alamat';
 import type { Cafe, Denah, ItemMenu } from '../data/tipe';
 import { esc } from '../lib/html';
 import { denahSvg } from '../tampilan/denahSvg';
 
 interface Titik { judul: string; isi: string; tambahan?: string }
 
-const TAUTAN_MEJA = '<a class="tombol" href="/meja/">Cari meja</a>';
-const TAUTAN_MENU = '<a class="tombol tombol-garis" href="/menu/">Lihat menu</a>';
+const TAUTAN_MEJA = `<a class="tombol" href="${alamat('/meja/')}">Cari meja</a>`;
+const TAUTAN_MENU = `<a class="tombol tombol-garis" href="${alamat('/menu/')}">Lihat menu</a>`;
 const AKSI = `<p class="aksi">${TAUTAN_MEJA}${TAUTAN_MENU}</p>`;
 
 const LANTAI_1: Titik[] = [
   { judul: 'Pintu masuk', isi: 'Begitu masuk, taman tengah langsung terlihat. Bar ada di kiri, meja kerja di kanan.' },
   {
     judul: 'Bar dan dapur terbuka', isi: 'Makanan disiapkan di dapur yang bisa kamu lihat dari bar.',
-    tambahan: '<p><a href="/menu/">Lihat menu</a></p>',
+    tambahan: `<p><a href="${alamat('/menu/')}">Lihat menu</a></p>`,
   },
   { judul: 'Kerja biasa', isi: 'Meja panjang bersama: sofa di satu sisi, kursi empuk di seberangnya. Colokannya di tengah meja, dua untuk tiap orang.' },
   { judul: 'Taman', isi: 'Taman berkaca di tengah membawa cahaya ke dua lantai.' },
@@ -63,8 +64,8 @@ function gambarMenu(menu: ItemMenu[]): string {
   const pilihan = menu.filter(m => m.jenis === 'makanan').slice(0, 6);
   const contoh = pilihan.some(m => m.contoh) ? ' <span class="label-contoh">Contoh</span>' : '';
   return '<section class="pita-menu" aria-labelledby="judul-menu"><div class="dalam">'
-    + `<div class="pita-kepala"><h2 id="judul-menu">Makanan${contoh}</h2><a class="tombol" href="/menu/">Lihat semua menu</a></div>`
-    + `<ul>${pilihan.map(m => `<li><img src="${esc(m.gambar)}" alt="" width="400" height="400" loading="lazy"><span>${esc(m.nama)}</span></li>`).join('')}</ul></div></section>`;
+    + `<div class="pita-kepala"><h2 id="judul-menu">Makanan${contoh}</h2><a class="tombol" href="${alamat('/menu/')}">Lihat semua menu</a></div>`
+    + `<ul>${pilihan.map(m => `<li><img src="${esc(alamat(m.gambar))}" alt="" width="400" height="400" loading="lazy"><span>${esc(m.nama)}</span></li>`).join('')}</ul></div></section>`;
 }
 
 export function isiBeranda(main: HTMLElement, c: Cafe, d: Denah, menu: ItemMenu[]): void {

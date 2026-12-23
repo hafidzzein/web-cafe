@@ -1,7 +1,7 @@
 """Menghitung cahaya ruang dengan Blender Cycles.
 Pakai: blender -b --factory-startup --python alat/cahaya.py -- <folder kerja> <keadaan A|B|C> [sampel] [ukuran]
 A: lantai 1 terbuka dari atas. B: gedung utuh. C: atap dilepas."""
-import json, sys, time
+import json, os, sys, time
 import bpy
 import numpy as np
 
@@ -10,6 +10,7 @@ KERJA, KEADAAN = arg[0], arg[1]
 SAMPEL = int(arg[2]) if len(arg) > 2 else 56
 UKURAN = int(arg[3]) if len(arg) > 3 else 2048
 info = json.load(open(KERJA + '/bentuk.json'))
+TAMAN = json.load(open('src/data/denah.json', encoding='utf8'))['taman']
 data = np.fromfile(KERJA + '/bentuk.bin', 'f4').reshape(-1, 14)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -18,7 +19,7 @@ sc.render.engine = 'CYCLES'
 c = sc.cycles
 c.device = 'CPU'
 c.samples = SAMPEL
-c.max_bounces, c.diffuse_bounces, c.transparent_max_bounces = 7, 5, 12
+c.max_bounces, c.diffuse_bounces, c.transparent_max_bounces = 7, 5, 24
 c.sample_clamp_indirect = 4
 c.use_adaptive_sampling = False
 sc.render.threads_mode = 'FIXED'
@@ -60,6 +61,29 @@ def bahan(nama, gambar=None):
             t.links.new(s.outputs[0], mix.inputs[1])
             t.links.new(tr.outputs[0], mix.inputs[2])
             s = mix
+            # Cahaya menembus sela daun di gambar ranting. Titik kartunya sendiri tetap dihitung.
+            uv, g = t.nodes.new('ShaderNodeUVMap'), t.nodes.new('ShaderNodeTexImage')
+            uv.uv_map = 'asli'
+            g.image = bpy.data.images.load(os.path.abspath('public/ruang/daun.webp'), check_existing=True)
+            t.links.new(uv.outputs[0], g.inputs[0])
+            jalan, atau, sela, kali = t.nodes.new('ShaderNodeLightPath'), t.nodes.new('ShaderNodeMath'), t.nodes.new('ShaderNodeMath'), t.nodes.new('ShaderNodeMath')
+            atau.operation, sela.operation, kali.operation = 'MAXIMUM', 'SUBTRACT', 'MULTIPLY'
+            t.links.new(jalan.outputs['Is Shadow Ray'], atau.inputs[0])
+            t.links.new(jalan.outputs['Is Diffuse Ray'], atau.inputs[1])
+            # Daun asli tipis: sebagian cahaya tetap lolos, jadi bayangannya tidak sepekat papan.
+            tipis = t.nodes.new('ShaderNodeMath')
+            tipis.operation = 'MULTIPLY'
+            tipis.inputs[1].default_value = .6
+            t.links.new(g.outputs['Alpha'], tipis.inputs[0])
+            sela.inputs[0].default_value = 1
+            t.links.new(tipis.outputs[0], sela.inputs[1])
+            t.links.new(atau.outputs[0], kali.inputs[0])
+            t.links.new(sela.outputs[0], kali.inputs[1])
+            bening, akhir = t.nodes.new('ShaderNodeBsdfTransparent'), t.nodes.new('ShaderNodeMixShader')
+            t.links.new(kali.outputs[0], akhir.inputs[0])
+            t.links.new(s.outputs[0], akhir.inputs[1])
+            t.links.new(bening.outputs[0], akhir.inputs[2])
+            s = akhir
     t.links.new(s.outputs[0], out.inputs[0])
     if gambar:
         n = t.nodes.new('ShaderNodeTexImage')
@@ -94,6 +118,8 @@ def objek(nama, daftar, gambar=None):
     w.data.foreach_set('color', np.concatenate([d[:, 8:11], np.ones((n, 1), 'f4')], 1).ravel())
     uv = me.uv_layers.new(name='peta')
     uv.data.foreach_set('uv', d[:, 11:13].ravel())
+    asli = me.uv_layers.new(name='asli')
+    asli.data.foreach_set('uv', d[:, 6:8].ravel())
     if len(me.polygons) == n // 3:
         me.normals_split_custom_set(np.stack([d[:, 3], -d[:, 5], d[:, 4]], 1))
     o = bpy.data.objects.new(nama, me)
@@ -124,6 +150,15 @@ if KEADAAN == 'B':
         a.shape, a.size, a.size_y, a.energy, a.color = 'RECTANGLE', wx, wy, 7.5 * wx * wy, (1, .90, .76)
         o = bpy.data.objects.new('plafon', a)
         o.location = (x, -y, h)
+        sc.collection.objects.link(o)
+
+    # Langit di atas atap kaca taman, dan pantulannya dari samping ke batang pohon.
+    x, y, wx, wy = TAMAN['x'], TAMAN['y'], TAMAN['w'], TAMAN['h']
+    for h, daya in [(6.2, 22), (3.1, 9)]:
+        a = bpy.data.lights.new('taman', 'AREA')
+        a.shape, a.size, a.size_y, a.energy, a.color = 'RECTANGLE', wx - .3, wy - .3, daya * wx * wy, (.93, .97, 1)
+        o = bpy.data.objects.new('taman', a)
+        o.location = (x + wx / 2, -(y + wy / 2), h)
         sc.collection.objects.link(o)
 
 ada = [r for r in info['daftar'] if tampak(r)]

@@ -1,3 +1,4 @@
+import { alamat } from '../lib/alamat';
 import type { ItemMenu } from '../data/tipe';
 import { esc } from '../lib/html';
 import { bisaDisaring, saringMenu, tampilGizi, tampilHarga, type SaringMenu } from '../lib/menu';
@@ -23,10 +24,11 @@ function itemMenu(m: ItemMenu): string {
   ];
   if (m.jenis === 'minuman') baris.push(['Kafein', tampilGizi(m.kafein, 'mg')]);
   return `<li id="menu-${esc(m.id)}" class="panel">`
-    + `<img src="${esc(m.gambar)}" alt="${esc(m.nama)}" width="400" height="400" loading="lazy">`
+    + `<img src="${esc(alamat(m.gambar))}" alt="${esc(m.nama)}" width="400" height="400" loading="lazy">`
     + `<h4>${esc(m.nama)}</h4>`
     + (m.contoh ? '<p><span class="label-contoh">Contoh</span></p>' : '')
-    + `<dl>${baris.map(([nama, isi]) => `<div><dt>${nama}</dt><dd>${esc(isi)}</dd></div>`).join('')}</dl></li>`;
+    + `<dl>${baris.map(([nama, isi]) => `<div><dt>${nama}</dt><dd>${esc(isi)}</dd></div>`).join('')}</dl>`
+    + (m.kredit ? `<p class="kredit">${esc(m.kredit)}</p>` : '') + '</li>';
 }
 
 export function isiMenu(main: HTMLElement, m: ItemMenu[]): void {

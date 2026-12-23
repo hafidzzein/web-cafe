@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest';
 import { denah } from '../src/data';
 import { bangunRuang } from '../src/ruang/benda';
+import { bacaBenda } from '../alat/bacaBenda';
 
 test('bentuk 3D lengkap, tanpa angka rusak, dan muat di gambar cahaya', () => {
-  const r = bangunRuang(denah);
+  const r = bangunRuang(denah, undefined, undefined, bacaBenda());
 
   for (const c of r.catatan) {
     const g = c.mesh.geometry;
