@@ -55,8 +55,15 @@ Setelah mengubah meja, dinding, jendela, atau ruangan di `denah.json`:
 
 Selama langkah 2 belum dijalankan, ruang 3D tetap tampil dengan lampu biasa yang lebih sederhana dan lebih berat.
 
-Kalau perangkat tidak mendukung 3D, beranda menampilkan teks tur dan denah 2D. Untuk melihat versi itu,
-buka `http://localhost:5173/?3d=0`.
+Beranda punya versi ringan tanpa 3D: gambar ruangan, teks tur, dan denah 2D. Versi ini dipakai otomatis di HP
+atau laptop yang lemah (RAM 4 GB ke bawah, prosesor 4 inti ke bawah, kartu grafis lama), saat internet lambat
+atau hemat data aktif, dan di perangkat yang ruang 3D-nya pernah tersendat. Pengunjung tetap bisa menekan
+"Lihat ruang 3D". Batasnya ada di `src/lib/perangkat.ts`. Untuk melihatnya sendiri, buka
+`http://localhost:5173/?3d=0` (ringan) atau `/?3d=1` (3D).
+
+## Mengganti warna
+
+Warna semua halaman ada di bagian paling atas `src/gaya/dasar.css`. Sekali diganti di sana, seluruh web ikut berubah.
 
 ## Mengganti nama cafe
 
@@ -109,6 +116,7 @@ Buka `src/data/menu.json`. Satu baris adalah satu makanan atau minuman:
 | `jenis` | `makanan` atau `minuman`. Enam baris makanan pertama tampil di meja putar; semua makanan tetap ada di daftar. |
 | `nama` | Nama yang tampil. |
 | `gambar` | Lokasi foto, lihat bagian berikutnya. |
+| `pilihan` | Boleh dikosongkan. `true` menampilkan item ini besar di bagian Sajian pilihan, paling banyak 3. |
 | `kredit` | Boleh dikosongkan. Nama fotografer dan lisensi, wajib untuk foto berlisensi CC BY. Hapus kalau fotonya diganti foto sendiri. |
 | `bahan`, `alergen` | Daftar, misalnya `["telur", "susu"]`. |
 | `vegetarian`, `tanpaGulaTambahan` | `true` atau `false`. |
@@ -130,7 +138,8 @@ Filter "Tinggi protein" (20 gram ke atas) aktif setelah ada `protein` yang teris
 4. Simpan di folder `public/menu/`, misalnya `public/menu/nasi-goreng.webp`.
 5. Di `src/data/menu.json`, isi `"gambar": "/menu/nasi-goreng.webp"` (tanpa kata `public`).
 
-Foto harus sesuai dengan nama menunya.
+Foto harus sesuai dengan nama menunya. Supaya web tetap ringan, pakai foto persegi sekitar 560 x 560 piksel
+berformat `.webp`, di bawah 50 KB. Gambar ruangan di halaman menu ada di `public/suasana/`.
 
 ## Wajib diganti sebelum cafe dibuka
 

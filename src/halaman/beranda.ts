@@ -34,7 +34,7 @@ function gambarTitik(t: Titik, i: number): string {
   return `<li id="titik-${nomor}" data-langkah="${nomor}"><div class="kartu-titik">${lantai}<h3>${t.judul}</h3><p>${t.isi}</p>${t.tambahan ?? ''}</div></li>`;
 }
 
-function gambarPerjalanan(c: Cafe): string {
+function gambarPerjalanan(c: Cafe, bisa3d: boolean): string {
   return '<div class="perjalanan">'
     + '<div class="panggung" tabindex="-1"><canvas aria-hidden="true"></canvas><div class="tanda-meja" role="group" aria-label="Meja yang terlihat"></div>'
     + '<div id="kartu-3d" class="panel" tabindex="-1" role="region" aria-label="Detail meja" hidden></div>'
@@ -44,6 +44,7 @@ function gambarPerjalanan(c: Cafe): string {
     + '<div class="langkah">'
     + `<div class="pembuka" data-langkah="0"><h1>${esc(c.nama)}</h1><p class="penjelas">${esc(c.penjelas)}</p>${AKSI}`
     + '<p class="konsep">Gambar konsep. Tempatnya belum ada.<br><button type="button" class="tombol-teks" data-ulang>Putar ulang pembuka</button></p></div>'
+    + gambarRingan(bisa3d)
     + `<section id="tur" aria-labelledby="judul-tur"><h2 id="judul-tur">Tur</h2><ol>${TITIK.map(gambarTitik).join('')}</ol></section>`
     + '</div></div>';
 }
@@ -60,6 +61,14 @@ function gambarDenah(d: Denah): string {
     + '</section>';
 }
 
+/** Versi ringan: gambar diam pengganti ruang 3D, dengan pilihan untuk tetap membukanya. */
+function gambarRingan(bisa3d: boolean): string {
+  return '<section class="ringan denah-cadangan" aria-label="Gambar ruangan">'
+    + `<img src="${alamat('/suasana/taman.webp')}" alt="Bagian dalam cafe dengan taman kaca di tengah" width="1200" height="800" loading="lazy" decoding="async">`
+    + (bisa3d ? `<p class="ajak-3d"><a class="tombol" href="${alamat('/?3d=1')}">Lihat ruang 3D</a><span>Butuh sekitar 4 MB, bisa tersendat di perangkat lama.</span></p>` : '')
+    + '</section>';
+}
+
 function gambarMenu(menu: ItemMenu[]): string {
   const pilihan = menu.filter(m => m.jenis === 'makanan').slice(0, 6);
   const contoh = pilihan.some(m => m.contoh) ? ' <span class="label-contoh">Contoh</span>' : '';
@@ -68,6 +77,6 @@ function gambarMenu(menu: ItemMenu[]): string {
     + `<ul>${pilihan.map(m => `<li><img src="${esc(alamat(m.gambar))}" alt="" width="400" height="400" loading="lazy"><span>${esc(m.nama)}</span></li>`).join('')}</ul></div></section>`;
 }
 
-export function isiBeranda(main: HTMLElement, c: Cafe, d: Denah, menu: ItemMenu[]): void {
-  main.innerHTML = gambarPerjalanan(c) + gambarDenah(d) + gambarMenu(menu);
+export function isiBeranda(main: HTMLElement, c: Cafe, d: Denah, menu: ItemMenu[], bisa3d = false): void {
+  main.innerHTML = gambarPerjalanan(c, bisa3d) + gambarDenah(d) + gambarMenu(menu);
 }

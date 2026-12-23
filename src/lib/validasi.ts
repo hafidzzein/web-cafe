@@ -72,6 +72,7 @@ const ATURAN_MENU: Aturan[] = [
   ['harga', rupiah, 'angka rupiah tanpa titik (misalnya 25000), atau null'],
   ...['kalori', 'protein', 'gula', 'kafein'].map((nama): Aturan => [nama, angkaAtauNull, 'angka atau null']),
   ['contoh', logika, 'true atau false'],
+  ['pilihan', v => v === undefined || logika(v), 'true atau false, atau dihapus kalau tidak perlu'],
   ['kredit', v => v === undefined || teks(v), 'teks, atau dihapus kalau tidak perlu'],
 ];
 

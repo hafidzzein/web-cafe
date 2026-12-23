@@ -116,6 +116,7 @@ test('klik piring depan melepas filter lalu membuka item di daftar', () => {
   document.body.innerHTML = '<main></main>';
   isiMenu(satu<HTMLElement>('main'), menu);
   satu('[data-saring="kafein"]').click();
+  satu('[data-kategori="minuman"]').click();
   const item = satu<HTMLElement>('#menu-nasi-ayam-panggang');
   expect(item.hidden).toBe(true);
   satu('.piring').click();

@@ -1,5 +1,6 @@
 import { alamat } from '../lib/alamat';
 import type { Denah } from '../data/tipe';
+import { ingatLambat } from '../lib/perangkat';
 import { kartuMeja } from '../tampilan/kartuMeja';
 import { pasangLayarMuat } from '../tampilan/layarMuat';
 import type { Panggung, Tanda } from '../ruang/panggung';
@@ -7,9 +8,16 @@ import type { Panggung, Tanda } from '../ruang/panggung';
 const KUNCI = 'pembuka-sudah';
 const sudah = { get: () => { try { return sessionStorage.getItem(KUNCI); } catch { return null; } }, set: () => { try { sessionStorage.setItem(KUNCI, '1'); } catch { /* penyimpanan diblokir */ } } };
 
-export function dukung3d(): boolean {
-  if (new URLSearchParams(location.search).get('3d') === '0') return false;
-  try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
+/** Apakah 3D bisa dibuka, dan nama kartu grafisnya kalau peramban memberi tahu. */
+export function periksa3d(): { bisa: boolean; grafis?: string } {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return { bisa: false };
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const grafis = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return { bisa: true, grafis };
+  } catch { return { bisa: false }; }
 }
 
 /** Posisi scroll menjadi posisi di jalur tur: berhenti sebentar di tiap titik, lalu berjalan. */
@@ -46,11 +54,22 @@ export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
   try {
     const [a, b] = await Promise.all([import('../ruang/panggung'), import('../ruang/jalur')]);
     titikTerdekat = b.titikTerdekat;
-    panggung = await a.Panggung.buat(kanvas, d, { onTanda: pasangTanda, onGagal: matikan }, muat.maju);
+    panggung = await a.Panggung.buat(kanvas, d, { onTanda: pasangTanda, onGagal: matikan, onLambat: tawarkanRingan }, muat.maju);
   } catch (e) {
     console.warn('Ruang 3D tidak bisa dibuka, memakai denah 2D.', e);
     matikan();
     return;
+  }
+
+  /** Gambar tetap tersendat walau mutunya sudah diturunkan: kunjungan berikutnya langsung versi ringan. */
+  function tawarkanRingan(): void {
+    ingatLambat();
+    const p = document.createElement('p');
+    p.className = 'tawaran-ringan';
+    p.setAttribute('role', 'status');
+    p.innerHTML = `Terasa berat? <a href="${alamat('/?3d=0')}">Buka versi ringan</a>`;
+    wadah.append(p);
+    setTimeout(() => p.remove(), 15000);
   }
 
   // ---------- Tanda meja ----------

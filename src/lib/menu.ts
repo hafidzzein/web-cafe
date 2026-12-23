@@ -1,4 +1,5 @@
 import type { ItemMenu } from '../data/tipe';
+import { esc } from './html';
 
 export type SaringMenu = 'protein' | 'gula' | 'kafein' | 'vegetarian';
 export const BATAS_PROTEIN = 20; // gram per porsi
@@ -28,4 +29,10 @@ export function tampilGizi(n: number | null, satuan: 'g' | 'kkal' | 'mg'): strin
 
 export function tampilHarga(n: number | null): string {
   return n === null ? 'Belum ditentukan' : `Rp${n.toLocaleString('id-ID')}`;
+}
+
+/** Kata pertama tegak, sisanya miring berwarna aksen. */
+export function duaWarna(nama: string): string {
+  const [awal, ...sisa] = nama.split(' ');
+  return esc(awal) + (sisa.length ? ` <em>${esc(sisa.join(' '))}</em>` : '');
 }

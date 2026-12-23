@@ -10,7 +10,7 @@ const beranda = () => isiBeranda(pasangKerangka('beranda', cafe), cafe, denah, m
 
 test('judul beranda hanya nama cafe', () => {
   beranda();
-  expect(document.querySelector('h1')!.textContent).toBe('[nama cafe]');
+  expect(document.querySelector('h1')!.textContent).toBe('Janji Manis');
   expect(document.querySelectorAll('#tur li').length).toBe(9);
   expect(document.body.textContent).toContain('Denah konsep');
 });

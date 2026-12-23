@@ -1,24 +1,27 @@
 import { alamat } from '../lib/alamat';
 import type { ItemMenu } from '../data/tipe';
 import { esc } from '../lib/html';
-import { tampilGizi, tampilHarga } from '../lib/menu';
+import { duaWarna, tampilGizi, tampilHarga } from '../lib/menu';
 import { indeksDariProgres, progresDariIndeks, sudutMeja, sudutPiring } from '../lib/putar';
 
 // Tanpa gerakan: diminta pengguna, atau layar terlalu pendek untuk isi yang menempel.
 const DIAM = '(prefers-reduced-motion: reduce), (max-height: 560px)';
 const GESER_MIN = 40; // px
 
-function isiTeks(m: ItemMenu): string {
-  const baris: [string, string][] = [
-    ['Harga', tampilHarga(m.harga)],
+function isiTeks(m: ItemMenu, i: number, n: number): string {
+  const gizi: [string, string][] = [
     ['Kalori', tampilGizi(m.kalori, 'kkal')],
     ['Protein', tampilGizi(m.protein, 'g')],
     ['Gula', tampilGizi(m.gula, 'g')],
   ];
-  return `<h2>${esc(m.nama)}</h2>`
-    + (m.contoh ? '<p><span class="label-contoh">Contoh</span></p>' : '')
-    + `<p>${esc(m.bahan.join(', '))}</p>`
-    + `<dl>${baris.map(([nama, isi]) => `<div><dt>${nama}</dt><dd>${esc(isi)}</dd></div>`).join('')}</dl>`;
+  const kosong = m.kalori === null && m.protein === null && m.gula === null;
+  const baris: [string, string][] = [['Harga', tampilHarga(m.harga)], ...(kosong ? [['Gizi', 'Belum dihitung'] as [string, string]] : gizi)];
+  return `<p class="urutan">Sajian ${i + 1} dari ${n}`
+    + `<span class="garis-urutan" aria-hidden="true">${Array.from({ length: n }, (_, j) => `<i${j === i ? ' class="kini"' : ''}></i>`).join('')}</span></p>`
+    + `<h2>${duaWarna(m.nama)}</h2>`
+    + `<ul class="bahan" aria-label="Bahan utama">${m.bahan.map(b => `<li>${esc(b)}</li>`).join('')}</ul>`
+    + `<dl>${baris.map(([nama, isi]) => `<div><dt>${nama}</dt><dd>${esc(isi)}</dd></div>`).join('')}</dl>`
+    + (m.contoh ? '<p><span class="label-contoh">Contoh</span></p>' : '');
 }
 
 /**
@@ -31,15 +34,16 @@ export function pasangMejaPutar(wadah: HTMLElement, makanan: ItemMenu[]): void {
 
   const piring = makanan.map((m, i) =>
     `<button type="button" class="piring" data-i="${i}" style="--a:${sudutPiring(i, n)}deg">`
-    + `<img src="${esc(alamat(m.gambar))}" alt="" width="400" height="400" draggable="false"></button>`,
+    + `<img src="${esc(alamat(m.gambar))}" alt="" width="400" height="400" decoding="async" draggable="false"></button>`,
   ).join('');
   wadah.innerHTML = `<section class="putar" aria-label="Meja putar makanan" style="--n:${n}"><div class="putar-isi">`
-    + `<div class="putar-panggung"><div class="meja">${piring}</div></div>`
+    + `<div class="putar-panggung"><div class="meja"><span class="poros"></span>${piring}</div></div>`
     + '<div class="putar-samping"><div class="putar-teks" aria-live="polite"></div>'
     + '<div class="putar-tombol">'
     + '<button type="button" data-arah="mundur" aria-label="Makanan sebelumnya">\u2190</button>'
     + '<button type="button" data-arah="maju" aria-label="Makanan berikutnya">\u2192</button>'
-    + '<a href="#daftar-menu">Lihat semua menu</a></div></div></div></section>';
+    + '<a href="#daftar-menu">Lihat semua menu</a></div>'
+    + '<p class="petunjuk">Gulir atau geser meja untuk memutarnya</p></div></div></section>';
 
   const satu = <T extends Element = HTMLElement>(s: string) => wadah.querySelector<T & HTMLElement>(s)!;
   const bagian = satu('.putar');
@@ -58,8 +62,9 @@ export function pasangMejaPutar(wadah: HTMLElement, makanan: ItemMenu[]): void {
     meja.style.setProperty('--sudut', `${sudut}deg`);
     if (i === terpilih) return;
     terpilih = i;
-    teks.innerHTML = isiTeks(makanan[i]);
+    teks.innerHTML = isiTeks(makanan[i], i, n);
     tombolPiring.forEach((t, j) => {
+      t.classList.toggle('depan', j === i);
       t.tabIndex = j === i ? 0 : -1;
       t.setAttribute('aria-label', j === i ? `${makanan[j].nama}, lihat di daftar` : makanan[j].nama);
     });

@@ -50,7 +50,7 @@ C dipilih pemilik setelah direkomendasikan. Denah 2D dan ruang 3D membaca **file
 | Web cafe (sitebuilt.tiktok) | Menu berkelompok, sajian pilihan dengan gambar besar | Tema hitam, slogan, gambar yang tidak cocok dengan menunya |
 | Restoran Nordhavn (webdesigndorsten) | Meja bundar berputar, teks berganti sesuai piring | Tema gelap, tata letak persis |
 
-Semua ide disesuaikan dengan gaya Pagi terang.
+Semua halaman memakai satu tema warna di `src/gaya/dasar.css` (permintaan pemilik). Halaman Menu mengikuti susunan video Web cafe, ditambah meja kayu berputar dari video Nordhavn. Perangkat lemah, HP maupun laptop, otomatis mendapat beranda tanpa 3D.
 
 ## 4. Denah (dikunci pemilik)
 
@@ -96,7 +96,7 @@ Navigasi tetap di semua halaman: nama cafe, Tur, Cari meja, Menu, Info, dan labe
 
 Pembuka diputar sekali per kunjungan. Ada tombol "Putar ulang".
 
-Judul (dipilih pemilik): **nama cafe saja**, ditulis besar, tanpa slogan. Selama nama belum ada, tampil `[nama cafe]`.
+Judul (dipilih pemilik): **nama cafe saja**, ditulis besar, tanpa slogan. Nama dari pemilik: `Janji Manis`.
 Kalimat kecil di bawahnya **[usulan]**: "Cafe untuk nugas dan kerja, dengan area hening dan colokan di tiap meja kerja."
 
 Gaya bahasa di seluruh web: lugas dan menyebut hal nyata. Tidak memakai slogan puitis atau permainan kata.
@@ -181,7 +181,7 @@ Bersih, sejuk, dan terang yang lembut. Pemilik minta web-nya tidak terlalu teran
 
 Semua isi yang bisa berubah dipisah dari tampilan:
 
-- `cafe.json`: nama, kalimat penjelas, status, jam, alamat, kontak, dan media sosial. Nama sementara: `[nama cafe]`.
+- `cafe.json`: nama, kalimat penjelas, status, jam, alamat, kontak, dan media sosial. Nama: `Janji Manis`.
 - `denah.json`: ukuran lantai, dinding, pintu, jendela, tangga, taman, area, dan semua meja.
 - `menu.json`: semua makanan dan minuman.
 

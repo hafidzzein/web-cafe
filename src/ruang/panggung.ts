@@ -18,6 +18,8 @@ export interface OpsiPanggung {
   /** Dipanggil tiap gambar baru dengan titik meja yang terlihat. */
   onTanda: (tanda: Tanda[]) => void;
   onGagal: () => void;
+  /** Dipanggil sekali kalau gambar tetap tersendat di mutu paling rendah. */
+  onLambat?: () => void;
 }
 
 const LAMA_PEMBUKA = 7;
@@ -333,6 +335,7 @@ export class Panggung {
     this.lambat = [];
     if (tengah < 26 || this.mutu >= 4) return;
     this.mutu++;
+    if (this.mutu === 4) this.opsi.onLambat?.();
     if (this.mutu === 4) { this.matahari.castShadow = false; this.lampu.forEach(l => { l.visible = false; }); }
     this.ukur();
   }

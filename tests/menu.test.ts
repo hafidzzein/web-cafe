@@ -105,3 +105,27 @@ test('setiap data gizi yang kosong tampil sebagai kosong, bukan angka', () => {
   expect(saringMenu([kosong], new Set(['kafein']))).toEqual([]);
   expect(bisaDisaring([kosong], 'kafein')).toBe(false);
 });
+
+test('tab kategori menyaring dan digabung dengan filter', () => {
+  const { main, tombol, tampak } = pasang();
+  const tab = (k: string) => main.querySelector<HTMLButtonElement>(`[data-kategori="${k}"]`)!;
+  expect(tab('').getAttribute('aria-pressed')).toBe('true');
+  tab('minuman').click();
+  expect(tampak().length).toBe(6);
+  expect(tab('minuman').getAttribute('aria-pressed')).toBe('true');
+  expect(tab('').getAttribute('aria-pressed')).toBe('false');
+  expect(main.querySelector('.jumlah')!.textContent).toBe('6 menu');
+  tombol('kafein').click();
+  expect(tampak()).toEqual(['jus-jambu', 'susu-kedelai-jahe', 'air-lemon-timun']);
+  tab('makanan').click();
+  expect(tampak()).toEqual([]);
+  main.querySelector<HTMLButtonElement>('#hapus-filter')!.click();
+  expect(tampak().length).toBe(6);
+});
+
+test('alergen tetap tampak, tidak ikut dilipat bersama gizi', () => {
+  const { main } = pasang();
+  const kartu = main.querySelector('#menu-gado-gado')!;
+  expect(kartu.querySelector('details')!.textContent).not.toContain('Alergen');
+  expect(kartu.textContent).toContain('kacang tanah, kedelai, telur');
+});
