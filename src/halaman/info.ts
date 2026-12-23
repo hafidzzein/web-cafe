@@ -32,7 +32,7 @@ export function isiInfo(main: HTMLElement, c: Cafe): void {
 
   main.innerHTML = '<h1>Info</h1>'
     + '<section aria-labelledby="judul-cerita"><h2 id="judul-cerita">Cerita</h2>'
-    + '<p>Banyak cafe punya meja dan kursi yang tidak nyaman, tidak ada colokan, serta makanan dan minuman yang kurang bergizi.</p>'
+    + '<p>Di banyak cafe, meja dan kursinya tidak nyaman, colokan tidak tersedia, dan makanan serta minumannya kurang bergizi.</p>'
     + `<p>${esc(c.nama)} direncanakan sebagai cafe yang tenang untuk nugas, WFO, dan WFA. Tempatnya belum ada, jadi isi web ini masih rencana.</p></section>`
     + '<section aria-labelledby="judul-aturan"><h2 id="judul-aturan">Aturan tiap zona</h2>'
     + '<table class="panel"><thead><tr><th scope="col">Zona</th><th scope="col">Meeting online</th></tr></thead><tbody>'

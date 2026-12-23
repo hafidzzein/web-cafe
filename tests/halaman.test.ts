@@ -37,3 +37,12 @@ test('isi info yang sudah ada tampil apa adanya dan aman', () => {
   expect(document.body.textContent).toContain('08.00 <b>');
   expect(document.querySelector('main a[href^="https:"]')!.getAttribute('href')).toBe('https://example.com/a?b=1&c="2"');
 });
+test('judul tab diambil dari nama cafe', () => {
+  const c = { ...cafe, nama: 'Teduh' };
+  pasangKerangka('beranda', c);
+  expect(document.title).toBe('Teduh');
+  for (const [halaman, judul] of [['meja', 'Cari meja'], ['menu', 'Menu'], ['info', 'Info']] as const) {
+    pasangKerangka(halaman, c);
+    expect(document.title).toBe(`${judul} | Teduh`);
+  }
+});

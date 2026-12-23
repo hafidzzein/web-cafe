@@ -17,5 +17,7 @@ export function pasangKerangka(aktif: Halaman, c: Cafe): HTMLElement {
     + tautan('/info/', 'Info', 'info')
     + `</nav><p class="status">${esc(c.status)}</p></header>`
     + '<main id="isi" tabindex="-1"></main>';
+  const judul = { beranda: '', meja: 'Cari meja', menu: 'Menu', info: 'Info' }[aktif];
+  document.title = judul ? `${judul} | ${c.nama}` : c.nama;
   return document.querySelector('main')!;
 }

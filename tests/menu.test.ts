@@ -92,3 +92,21 @@ test('setiap gambar ada', () => {
   const berkas = Object.keys(import.meta.glob('/public/menu/*.svg'));
   for (const m of menu) expect(berkas).toContain('/public' + m.gambar);
 });
+
+test('filter tanpa gula tambahan membuang item yang bergula', () => {
+  const a = contoh({ id: 'a', tanpaGulaTambahan: true }), b = contoh({ id: 'b', tanpaGulaTambahan: false });
+  expect(saringMenu([a, b], new Set(['gula'])).map(m => m.id)).toEqual(['a']);
+});
+
+test('setiap data gizi yang kosong tampil sebagai kosong, bukan angka', () => {
+  const kosong = contoh({ id: 'k', jenis: 'minuman', harga: null, kalori: null, protein: null, gula: null, kafein: null });
+  const { main } = pasang([kosong]);
+  const isi = Object.fromEntries([...main.querySelectorAll('#menu-k dl div')]
+    .map(d => [d.querySelector('dt')!.textContent, d.querySelector('dd')!.textContent]));
+  expect(isi).toMatchObject({
+    Harga: 'Belum ditentukan', Kalori: 'Belum dihitung', Protein: 'Belum dihitung',
+    Gula: 'Belum dihitung', Kafein: 'Belum dihitung',
+  });
+  expect(saringMenu([kosong], new Set(['kafein']))).toEqual([]);
+  expect(bisaDisaring([kosong], 'kafein')).toBe(false);
+});
