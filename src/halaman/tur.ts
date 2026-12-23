@@ -91,7 +91,9 @@ export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
   // ---------- Kartu meja ----------
   // Halaman juga bergeser sendiri saat huruf dan gambar selesai dimuat; itu tidak boleh menutup kartu.
   let digulir = false;
-  for (const e of ['wheel', 'touchmove', 'pointerdown', 'keydown']) addEventListener(e, () => { digulir = true; }, { passive: true, capture: true });
+  const tandai = () => { digulir = true; };
+  for (const e of ['wheel', 'touchmove', 'pointerdown']) addEventListener(e, tandai, { passive: true, capture: true });
+  addEventListener('keydown', e => { if (/^(Arrow|Page|Home|End| )/.test(e.key)) tandai(); });
   let mejaKini: number | null = null, scrollBuka = 0, asal: HTMLElement | null = null;
   function bukaMeja(id: number, langsung = false): void {
     const m = d.meja.find(x => x.id === id)!;
