@@ -138,7 +138,7 @@ export function isiMeja(main: HTMLElement, d: Denah): void {
       const dilepas = k.filter.at(-1)!;
       ubah({ filter: lepas(k.filter, dilepas.kunci) });
       // Tombolnya sudah hilang: fokus ke penggantinya, atau ke filter yang baru dilepas.
-      satu('#lepas-terakhir, [data-kunci="' + dilepas.kunci + '"][data-nilai="' + dilepas.nilai + '"]')!.focus();
+      (satu('#lepas-terakhir') ?? satu(`[data-kunci="${dilepas.kunci}"][data-nilai="${dilepas.nilai}"]`))?.focus();
     } else if (dariDaftar ?? dariDenah) {
       pilih(Number(dariDaftar ?? dariDenah));
     }

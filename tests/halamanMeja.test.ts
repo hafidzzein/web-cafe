@@ -110,3 +110,9 @@ test('kartu meja teras menyebut colokan tidak ada', () => {
   buka(`?meja=${teras.id}`);
   expect(satu('#kartu').textContent).toContain('ColokanTidak ada');
 });
+test('masih kosong: fokus pindah ke tombol lepas berikutnya', () => {
+  buka('?zona=teras&colokan=1&taman=1');
+  klik('#lepas-terakhir');
+  expect(location.search).toBe('?zona=teras&colokan=1');
+  expect(document.activeElement).toBe(satu('#lepas-terakhir'));
+});
