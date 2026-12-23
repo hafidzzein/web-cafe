@@ -12,7 +12,7 @@ const CANGKIR = `<svg class="cangkir" viewBox="0 0 240 220" aria-hidden="true">
 </svg>`;
 
 /** Layar pembuka: cangkir terisi sesuai bahan 3D yang sudah selesai dimuat. */
-export function pasangLayarMuat() {
+export function pasangLayarMuat(lama = 2600) {
   const akar = document.documentElement, layar = document.createElement('div');
   layar.className = 'layar-muat';
   layar.innerHTML = `${CANGKIR}<p>Menyiapkan ruang cafe</p>
@@ -21,14 +21,28 @@ export function pasangLayarMuat() {
   document.body.append(layar);
   akar.classList.add('memuat');
   const persen = layar.querySelector<HTMLElement>('.persen')!;
+  let tampil = 0, tuju = 0, sebelum = performance.now(), penuh: (() => void) | null = null;
+  const gambar = () => {
+    const n = Math.round(tampil * 100);
+    persen.textContent = `${n}%`;
+    persen.setAttribute('aria-valuenow', String(n));
+    layar.style.setProperty('--isi', tampil.toFixed(3));
+  };
+  // Angka naik dengan laju tetap, tidak melompat walau berkasnya sudah tersimpan di browser.
+  const detak = setInterval(() => {
+    const kini = performance.now(), jeda = document.hidden ? kini - sebelum : Math.min(60, kini - sebelum);
+    sebelum = kini;
+    tampil = Math.min(tuju, tampil + jeda / lama);
+    gambar();
+    if (tampil >= 1) { clearInterval(detak); setTimeout(() => penuh?.(), 250); }
+  }, 30);
   return {
-    maju(bagian: number): void {
-      const n = Math.round(Math.max(0, Math.min(1, bagian)) * 100);
-      persen.textContent = `${n}%`;
-      persen.setAttribute('aria-valuenow', String(n));
-      layar.style.setProperty('--isi', String(n / 100));
-    },
+    /** Bagian yang sudah diunduh. Sepuluh persen terakhir disisakan untuk merakit ruangnya. */
+    maju(bagian: number): void { tuju = Math.max(tuju, Math.min(1, bagian) * 0.9); },
+    /** Selesai setelah angka di layar benar-benar sampai 100%. */
+    penuhi(): Promise<void> { tuju = 1; return new Promise(r => { penuh = r; }); },
     tutup(): void {
+      clearInterval(detak);
       akar.classList.remove('memuat');
       layar.classList.add('selesai');
       setTimeout(() => layar.remove(), 600);

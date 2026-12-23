@@ -30,10 +30,13 @@ export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
   const langkah = [...main.querySelectorAll<HTMLElement>('[data-langkah]')];
   const kartu = satu('#kartu-3d'), lapisan = satu('.tanda-meja');
   const diam = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const muat = pasangLayarMuat();
+  const muat = pasangLayarMuat(sudah.get() ? 1500 : 2600);
   const matikan = () => { muat.tutup(); akar.classList.remove('pakai-3d', 'pembuka-jalan', 'lihat-meja', 'siap-3d'); };
   const diminta = Number(new URLSearchParams(location.search).get('meja'));
   const mejaAwal = d.meja.find(m => m.id === diminta) ?? null;
+  // Saat halaman dimuat ulang, browser suka kembali ke tengah tur. Alamat biasa selalu mulai dari halaman awal.
+  const kembali = (performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward';
+  if (!kembali && !mejaAwal && !location.hash) { history.scrollRestoration = 'manual'; scrollTo({ top: 0, behavior: 'instant' }); }
   const perluPembuka = !diam && !mejaAwal && !location.hash && scrollY < 40 && !sudah.get();
   akar.classList.add('pakai-3d');
   if (perluPembuka) akar.classList.add('pembuka-jalan');
@@ -178,6 +181,7 @@ export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
     satu('[data-lewati]').focus({ preventScroll: true });
   });
 
+  await muat.penuhi();
   new ResizeObserver(ukur).observe(wadah);
   new IntersectionObserver(([e]) => panggung.tampil(e.isIntersecting)).observe(wadah);
   ukur();
