@@ -18,3 +18,8 @@ export interface Lantai {
   bar?: Kotak; rak?: Kotak; pintuMasuk?: { x: number; y: number; w: number };
 }
 export interface Denah { taman: Kotak; tangga: Kotak; lantai: Lantai[]; meja: Meja[] }
+export interface Cafe {
+  nama: string; penjelas: string; status: string;
+  jam: string | null; alamat: string | null; kontak: string | null;
+  media: { nama: string; url: string }[];
+}

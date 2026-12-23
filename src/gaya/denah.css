@@ -1,21 +1,3 @@
-:root {
-  --latar: #d5dddf;
-  --panel: #e9edec;
-  --tulisan: #1c2b33;
-  --sekunder: #46575f;
-  --aksen: #17597a;
-  --colokan: #e6a817;
-  --hening: #b3c9d8;
-  --kerja: #dfcea3;
-  --bilik: #c6bbd5;
-  --baca: #debdae;
-  --taman: #a1be9c;
-  --kayu: #c4a274;
-  --servis: #cbd3d1;
-  --kursi: #7f939c;
-  --garis: #afbdc1;
-}
-
 .denah { display: block; width: 100%; height: auto; max-height: 680px; }
 .denah text { fill: var(--tulisan); font-family: 'Figtree Variable', Figtree, sans-serif; font-weight: 600; text-anchor: middle; }
 
@@ -63,3 +45,11 @@
 .denah .jendela { stroke: var(--panel); stroke-width: .09; }
 .denah .ambang { stroke: var(--panel); stroke-width: .26; }
 .denah .daun-pintu { fill: none; stroke: var(--tulisan); stroke-width: .05; }
+
+/* Di layar sempit denah digeser di dalam bingkai supaya label tetap terbaca. */
+.bingkai-denah { overflow-x: auto; padding: 12px; background: var(--panel); border: 1px solid var(--garis); border-radius: 8px; }
+.bingkai-denah .denah { min-width: 740px; }
+.denah-lantai { container-type: inline-size; }
+.petunjuk-geser { display: none; margin: .5rem 0 0; color: var(--sekunder); }
+/* 740px denah + 2 x 12px jarak dalam + 2 x 1px garis */
+@container (width < 766px) { .petunjuk-geser { display: block; } }

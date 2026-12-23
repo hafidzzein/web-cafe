@@ -1,0 +1,39 @@
+import { beforeEach, expect, test } from 'vitest';
+import { cafe, denah } from '../src/data';
+import { isiBeranda } from '../src/halaman/beranda';
+import { isiInfo } from '../src/halaman/info';
+import { pasangKerangka } from '../src/tampilan/kerangka';
+
+beforeEach(() => { document.body.innerHTML = ''; });
+
+const beranda = () => isiBeranda(pasangKerangka('beranda', cafe), cafe, denah);
+
+test('judul beranda hanya nama cafe', () => {
+  beranda();
+  expect(document.querySelector('h1')!.textContent).toBe('[nama cafe]');
+  expect(document.querySelectorAll('#tur li').length).toBe(9);
+  expect(document.body.textContent).toContain('Denah konsep');
+});
+test('denah dua lantai berlabel contoh dan bisa digeser lewat keyboard', () => {
+  beranda();
+  expect(document.querySelector('.label-contoh')!.textContent).toBe('Contoh');
+  const bingkai = [...document.querySelectorAll('.bingkai-denah')];
+  expect(bingkai.map(b => b.getAttribute('aria-label'))).toEqual(['Geser denah lantai 1', 'Geser denah lantai 2']);
+  expect(bingkai.every(b => b.getAttribute('tabindex') === '0' && b.querySelector('svg.denah'))).toBe(true);
+});
+test('navigasi menandai halaman aktif dan status terlihat', () => {
+  pasangKerangka('meja', cafe);
+  expect(document.querySelector('[aria-current="page"]')!.textContent).toBe('Cari meja');
+  expect(document.querySelector('header')!.textContent).toContain('Segera hadir');
+});
+test('info kosong tidak dikarang', () => {
+  isiInfo(pasangKerangka('info', cafe), cafe);
+  expect(document.body.textContent!.match(/Diumumkan menjelang buka/g)!.length).toBe(3);
+});
+test('isi info yang sudah ada tampil apa adanya dan aman', () => {
+  const c = { ...cafe, jam: '08.00 <b>', media: [{ nama: 'Instagram', url: 'https://example.com/a?b=1&c="2"' }] };
+  isiInfo(pasangKerangka('info', c), c);
+  expect(document.querySelector('main b')).toBeNull();
+  expect(document.body.textContent).toContain('08.00 <b>');
+  expect(document.querySelector('main a[href^="https:"]')!.getAttribute('href')).toBe('https://example.com/a?b=1&c="2"');
+});
