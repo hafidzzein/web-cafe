@@ -1,0 +1,133 @@
+# Web cafe
+
+Web empat halaman untuk cafe yang masih direncanakan: Beranda, Cari meja, Menu, dan Info.
+Semua isinya masih **data contoh**. Web ini belum dipasang di internet.
+
+## Menjalankan web di komputer
+
+Yang dibutuhkan: [Node.js](https://nodejs.org) versi 24.15 atau lebih baru.
+
+1. Buka terminal di folder proyek ini.
+2. Pertama kali saja, ketik `npm install` (butuh internet).
+3. Ketik `npm run dev`.
+4. Buka alamat yang muncul di terminal, biasanya `http://localhost:5173`.
+5. Untuk berhenti, tekan `Ctrl+C` di terminal.
+
+Selama `npm run dev` berjalan, perubahan berkas langsung tampil di peramban.
+
+Untuk melihat versi jadi (yang nanti dipasang di internet):
+
+1. `npm run build` membuat folder `dist`.
+2. `npm run preview` menjalankannya, biasanya di `http://localhost:4173`.
+
+Membuka `dist/index.html` dengan klik dua kali tidak akan jalan. Pakai `npm run preview`.
+
+## Sebelum mengubah data
+
+Berkas `.json` peka terhadap tanda baca. Ubah hanya isi di antara tanda kutip atau angkanya,
+jangan sampai koma, kurung, atau tanda kutip hilang. Simpan salinan berkas sebelum mengubah.
+Setelah mengubah, jalankan `npm run build`. Kalau gagal, biasanya ada tanda baca yang salah.
+`npm run build` **tidak** menangkap salah eja pada isi (misalnya nama zona), jadi lihat juga
+hasilnya di peramban.
+
+## Mengganti nama cafe
+
+Buka `src/data/cafe.json`.
+
+| Bagian | Isinya |
+|---|---|
+| `nama` | Nama cafe. Dipakai di judul beranda, navigasi, judul tab, dan halaman Info. |
+| `penjelas` | Kalimat di bawah judul beranda. |
+| `status` | Sekarang `Segera hadir`. |
+| `jam`, `alamat`, `kontak` | Ganti `null` dengan teks dalam tanda kutip, misalnya `"08.00 sampai 22.00"`. |
+| `media` | Daftar media sosial, misalnya `[{"nama": "Instagram", "url": "https://instagram.com/namaakun"}]`. |
+
+Selama isinya `null`, halaman Info menampilkan "Diumumkan menjelang buka".
+
+## Mengganti meja
+
+Buka `src/data/denah.json`, bagian `meja`. Satu baris adalah satu meja:
+
+| Bagian | Isinya |
+|---|---|
+| `id` | Nomor meja, tidak boleh kembar. |
+| `lantai` | `1` atau `2`. |
+| `zona` | `kerja`, `hening`, `bilik`, `meeting`, `baca`, atau `teras`. |
+| `x`, `y` | Jarak meja dari sisi kiri dan sisi atas denah, dalam meter. |
+| `w`, `h` | Lebar dan panjang meja, dalam meter. |
+| `kursi` | Jumlah kursi di sisi `atas`, `bawah`, `kiri`, `kanan`. |
+| `colokan` | Jumlah colokan. `0` berarti tidak ada. |
+| `jenisKursi` | Teks bebas. |
+| `cahaya` | `terang`, `sedang`, atau `lampu`. |
+| `tepiTaman` | `true` atau `false`. |
+| `contoh` | `true` menampilkan label "Contoh". |
+| `pintu` | Hanya untuk bilik: sisi pintunya. |
+
+Angka desimal ditulis dengan titik (`0.7`, bukan `0,7`).
+
+Untuk memeriksa apakah ada meja yang bertumpuk, keluar dinding, atau bernomor kembar:
+
+```
+npx vitest run tests/denah.test.ts -t "denah asli lolos"
+```
+
+Dinding, jendela, taman, tangga, bar, dan tulisan nama ruang ada di berkas yang sama,
+di bagian `taman`, `tangga`, dan `lantai`.
+
+## Mengganti menu
+
+Buka `src/data/menu.json`. Satu baris adalah satu makanan atau minuman:
+
+| Bagian | Isinya |
+|---|---|
+| `id` | Kode unik tanpa spasi, misalnya `nasi-goreng`. |
+| `jenis` | `makanan` atau `minuman`. Makanan ikut tampil di meja putar. |
+| `nama` | Nama yang tampil. |
+| `gambar` | Lokasi foto, lihat bagian berikutnya. |
+| `bahan`, `alergen` | Daftar, misalnya `["telur", "susu"]`. |
+| `vegetarian`, `tanpaGulaTambahan` | `true` atau `false`. |
+| `harga` | Angka rupiah tanpa titik, misalnya `25000`. |
+| `kalori`, `protein`, `gula`, `kafein` | Angka (kkal, gram, gram, miligram). |
+| `contoh` | Ganti ke `false` kalau datanya sudah asli. |
+
+Kalau harga atau gizi belum ada, biarkan `null`. Web menampilkan "Belum ditentukan" atau
+"Belum dihitung". Jangan isi angka perkiraan.
+
+Filter "Tinggi protein" (20 gram ke atas) aktif setelah ada `protein` yang terisi.
+
+## Mengganti foto
+
+1. Potret tegak lurus dari atas, dipotong **persegi** (lebar sama dengan tinggi), supaya tidak gepeng.
+2. Paling pas kalau latar di luar piring dibuat transparan (PNG atau WebP). Kalau tidak,
+   latarnya tampak sebagai kotak di atas meja putar.
+3. Kecilkan sekitar 800 × 800 piksel supaya web tetap cepat.
+4. Simpan di folder `public/menu/`, misalnya `public/menu/nasi-goreng.webp`.
+5. Di `src/data/menu.json`, isi `"gambar": "/menu/nasi-goreng.webp"` (tanpa kata `public`).
+
+Foto harus sesuai dengan nama menunya.
+
+## Wajib diganti sebelum cafe dibuka
+
+- [ ] `src/data/cafe.json`: nama, kalimat penjelas, status, jam, alamat, kontak, media sosial.
+- [ ] `src/data/menu.json`: semua 6 makanan dan 6 minuman, termasuk bahan, alergen, harga, dan gizi.
+      Periksa alergen dengan teliti.
+- [ ] `public/menu/`: semua gambar masih ilustrasi.
+- [ ] `src/data/denah.json`: ukuran ruang, letak meja, kursi, dan colokan sesuai tempat asli.
+      Setelah itu ubah `contoh` menjadi `false`.
+- [ ] `src/halaman/beranda.ts`: teks tur (jumlah kursi, bilik, colokan) dan kalimat
+      "Denah konsep" serta "Tempatnya belum ada".
+- [ ] `src/halaman/info.ts`: cerita, daftar fasilitas, dan pertanyaan umum.
+- [ ] `src/halaman/meja.ts`: judul "Denah konsep".
+- [ ] `src/lib/meja.ts`: aturan meeting tiap zona.
+- [ ] Logo: ikon tab masih kosong (baris `rel="icon"` di keempat berkas `index.html`).
+- [ ] Keempat berkas `index.html`, `meja/index.html`, `menu/index.html`, `info/index.html`:
+      hapus baris `<meta name="robots" content="noindex">` supaya web bisa ditemukan di Google,
+      dan perbarui kalimat di baris `name="description"` (beberapa masih menyebut rencana atau denah konsep).
+
+Teks tur dan fasilitas ditulis terpisah dari denah, jadi **tidak ikut berubah** saat meja diubah.
+
+## Untuk programmer
+
+`npm test` menjalankan semua pemeriksaan. Sebagian mencocokkan data contoh (jumlah meja,
+jumlah kursi tiap zona, isi menu, nama `[nama cafe]`). Setelah data diganti dengan data asli,
+pemeriksaan itu akan gagal dan angkanya perlu disesuaikan.
