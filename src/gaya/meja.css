@@ -1,0 +1,42 @@
+/* Cari meja. Urutan di HP: filter, denah, kartu, daftar. */
+.cari { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin-top: 1.5rem; }
+.cari > * { min-width: 0; }
+.cari section { margin-top: 0; }
+.cari h2 { font-size: 1.5rem; }
+
+.cari button { min-height: 44px; min-width: 44px; padding: .4rem .9rem; background: var(--panel); border: 1px solid var(--sekunder); border-radius: 6px; color: var(--tulisan); font: inherit; line-height: 1.3; cursor: pointer; }
+.cari button:hover { border-color: var(--aksen); }
+.cari button[aria-pressed="true"],
+.cari button[aria-current="true"] { background: var(--aksen); border-color: var(--aksen); color: var(--panel); font-weight: 600; }
+/* Tanda centang dari garis, supaya keadaan aktif tidak hanya dibedakan warna. */
+.cari button[aria-pressed="true"]::before,
+.cari button[aria-current="true"]::before { content: ''; display: inline-block; width: .4em; height: .75em; margin: 0 .65em .1em .15em; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+
+.saring { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
+.kelompok { min-width: 0; }
+.kelompok p { margin: 0 0 .35rem; font-weight: 700; }
+.pilihan, .lantai-pilih { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+.jumlah { margin: .75rem 0 0; color: var(--sekunder); }
+#kosong button { margin-top: .5rem; }
+.cari .denah-lantai { margin-top: .75rem; }
+
+#kartu { padding: 1rem 1.25rem; align-self: start; }
+#kartu > :last-child { margin-bottom: 0; }
+#kartu dl { padding: 0; }
+.tidak-cocok { padding: .5rem .75rem; border: 2px solid var(--tulisan); border-radius: 6px; font-weight: 600; }
+
+.cari .denah .meja.terpilih.redup { opacity: .7; }
+.denah .cincin-atas { fill: none; stroke: none; pointer-events: none; }
+.denah:has(.meja:focus-visible) .cincin-atas { stroke: var(--tulisan); stroke-width: .12; }
+
+#daftar h3 { margin-top: 1rem; }
+#daftar ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .5rem; margin: 0; padding: 0; list-style: none; }
+#daftar button { width: 100%; height: 100%; text-align: left; }
+
+/* Layar lebar: denah dominan, kartu di sampingnya. */
+@media (min-width: 1100px) {
+  .cari { grid-template-columns: minmax(0, 1fr) 17rem; }
+  .saring, .area-daftar { grid-column: 1 / -1; }
+  #kartu { position: sticky; top: 1rem; }
+}

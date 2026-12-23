@@ -1,7 +1,10 @@
 import '@fontsource-variable/bricolage-grotesque/index.css';
 import '@fontsource-variable/figtree/index.css';
 import '../gaya/dasar.css';
-import { cafe } from '../data';
+import '../gaya/denah.css';
+import '../gaya/meja.css';
+import { cafe, denah } from '../data';
+import { isiMeja } from '../halaman/meja';
 import { pasangKerangka } from '../tampilan/kerangka';
 
-pasangKerangka('meja', cafe).innerHTML = '<h1>Cari meja</h1><p>Halaman ini sedang disiapkan</p>';
+isiMeja(pasangKerangka('meja', cafe), denah);
