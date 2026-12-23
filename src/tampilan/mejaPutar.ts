@@ -66,8 +66,8 @@ export function pasangMejaPutar(wadah: HTMLElement, makanan: ItemMenu[]): void {
     mundur.disabled = i === 0;
     maju.disabled = i === n - 1;
     // Tombol yang dimatikan kehilangan fokus: pindahkan ke arah sebaliknya.
-    if (fokus === mundur && mundur.disabled) maju.focus();
-    if (fokus === maju && maju.disabled) mundur.focus();
+    if (fokus === mundur && mundur.disabled) maju.focus({ preventScroll: true });
+    if (fokus === maju && maju.disabled) mundur.focus({ preventScroll: true });
   }
 
   const pilih = (i: number) => tampil(i, sudutMeja(progresDariIndeks(i, n), n));

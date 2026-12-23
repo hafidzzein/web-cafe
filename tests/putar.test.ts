@@ -56,9 +56,14 @@ test('di ujung, fokus pindah ke tombol yang masih bisa dipakai', () => {
   pasang();
   const maju = satu('[data-arah="maju"]');
   maju.focus();
+  const fokus = vi.spyOn(satu('[data-arah="mundur"]'), 'focus');
   for (let i = 0; i < 5; i++) maju.click();
+  expect(fokus).toHaveBeenLastCalledWith({ preventScroll: true });
   expect(maju.disabled).toBe(true);
   expect(document.activeElement).toBe(satu('[data-arah="mundur"]'));
+  const balik = vi.spyOn(maju, 'focus');
+  for (let i = 0; i < 5; i++) satu('[data-arah="mundur"]').click();
+  expect(balik).toHaveBeenLastCalledWith({ preventScroll: true });
 });
 
 test('geser mendatar pindah satu piring, geser tegak atau pendek tidak', () => {
