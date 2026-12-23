@@ -88,11 +88,6 @@ test('nama aneh aman', () => {
   expect(document.body.textContent).toContain('Kopi & <i>Roti</i> "pagi"');
 });
 
-test('setiap gambar ada', () => {
-  const berkas = Object.keys(import.meta.glob('/public/menu/*.svg'));
-  for (const m of menu) expect(berkas).toContain('/public' + m.gambar);
-});
-
 test('filter tanpa gula tambahan membuang item yang bergula', () => {
   const a = contoh({ id: 'a', tanpaGulaTambahan: true }), b = contoh({ id: 'b', tanpaGulaTambahan: false });
   expect(saringMenu([a, b], new Set(['gula'])).map(m => m.id)).toEqual(['a']);

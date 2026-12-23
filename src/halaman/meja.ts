@@ -57,7 +57,8 @@ export function isiMeja(main: HTMLElement, d: Denah): void {
   const kartu = satu('#kartu')!;
 
   // Hanya bagian yang isinya berubah yang diganti. Tombol filter dan lantai tidak pernah diganti.
-  function gambar(): void {
+  // tengahkan: meja dipilih di luar denah (daftar atau alamat), jadi bisa berada di luar bingkai.
+  function gambar(tengahkan = false): void {
     const aktif = document.activeElement;
     const atribut = ['data-meja', 'data-pilih'].find(a => aktif && main.contains(aktif) && aktif.hasAttribute(a));
     const fokus = atribut && `[${atribut}="${aktif!.getAttribute(atribut)}"]`;
@@ -97,6 +98,11 @@ export function isiMeja(main: HTMLElement, d: Denah): void {
     cincin.setAttribute('class', 'cincin-atas');
     bingkai.querySelector('svg')!.append(cincin);
     bingkai.scrollLeft = geser;
+    const dituju = tengahkan && bingkai.querySelector(`[data-meja="${k.meja}"]`);
+    if (dituju) {
+      const a = dituju.getBoundingClientRect(), b = bingkai.getBoundingClientRect();
+      bingkai.scrollLeft += a.left + a.width / 2 - (b.left + b.width / 2);
+    }
 
     satu('#daftar')!.innerHTML = LANTAI.filter(n => diLantai(n).length)
       .map(n => `<h3>Lantai ${n}</h3><ul>${diLantai(n).map(m => itemDaftar(m, m.id === k.meja)).join('')}</ul>`)
@@ -108,14 +114,14 @@ export function isiMeja(main: HTMLElement, d: Denah): void {
     if (fokus) satu<HTMLElement | SVGElement>(fokus)?.focus({ preventScroll: true });
   }
 
-  function ubah(baru: Partial<typeof k>): void {
+  function ubah(baru: Partial<typeof k>, tengahkan = false): void {
     k = { ...k, ...baru };
     history.replaceState(null, '', location.pathname + tulisAlamat(k) + location.hash);
-    gambar();
+    gambar(tengahkan);
   }
 
-  function pilih(id: number): void {
-    ubah({ meja: id, lantai: d.meja.find(m => m.id === id)!.lantai });
+  function pilih(id: number, tengahkan = false): void {
+    ubah({ meja: id, lantai: d.meja.find(m => m.id === id)!.lantai }, tengahkan);
     // Di layar sempit kartu ada di bawah denah dan bisa berada di luar layar.
     const { top, bottom } = kartu.getBoundingClientRect();
     if (top >= 0 && bottom <= innerHeight) return;
@@ -140,7 +146,7 @@ export function isiMeja(main: HTMLElement, d: Denah): void {
       // Tombolnya sudah hilang: fokus ke penggantinya, atau ke filter yang baru dilepas.
       (satu('#lepas-terakhir') ?? satu(`[data-kunci="${dilepas.kunci}"][data-nilai="${dilepas.nilai}"]`))?.focus();
     } else if (dariDaftar ?? dariDenah) {
-      pilih(Number(dariDaftar ?? dariDenah));
+      pilih(Number(dariDaftar ?? dariDenah), dariDaftar !== undefined);
     }
   });
 
@@ -158,5 +164,5 @@ export function isiMeja(main: HTMLElement, d: Denah): void {
     for (const a of ['x', 'y', 'width', 'height', 'rx']) atas.setAttribute(a, asli.getAttribute(a)!);
   });
 
-  gambar();
+  gambar(true);
 }

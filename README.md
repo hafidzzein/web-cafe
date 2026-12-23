@@ -5,7 +5,7 @@ Semua isinya masih **data contoh**. Web ini belum dipasang di internet.
 
 ## Menjalankan web di komputer
 
-Yang dibutuhkan: [Node.js](https://nodejs.org) versi 24.15 atau lebih baru.
+Yang dibutuhkan: [Node.js](https://nodejs.org) versi LTS terbaru (minimal 24.15).
 
 1. Buka terminal di folder proyek ini.
 2. Pertama kali saja, ketik `npm install` (butuh internet).
@@ -14,6 +14,9 @@ Yang dibutuhkan: [Node.js](https://nodejs.org) versi 24.15 atau lebih baru.
 5. Untuk berhenti, tekan `Ctrl+C` di terminal.
 
 Selama `npm run dev` berjalan, perubahan berkas langsung tampil di peramban.
+
+Halaman lain ada di `/meja/`, `/menu/`, dan `/info/`, misalnya `http://localhost:5173/menu/`.
+Garis miring di akhir wajib ditulis.
 
 Untuk melihat versi jadi (yang nanti dipasang di internet):
 
@@ -26,8 +29,15 @@ Membuka `dist/index.html` dengan klik dua kali tidak akan jalan. Pakai `npm run 
 
 Berkas `.json` peka terhadap tanda baca. Ubah hanya isi di antara tanda kutip atau angkanya,
 jangan sampai koma, kurung, atau tanda kutip hilang. Simpan salinan berkas sebelum mengubah.
-Setelah mengubah, jalankan `npm run build`. Kalau gagal, biasanya ada tanda baca yang salah.
-`npm run build` **tidak** menangkap salah eja pada isi (misalnya nama zona), jadi lihat juga
+Setelah mengubah, jalankan `npm run cek`. Perintah ini memeriksa `cafe.json`, `menu.json`, dan
+`denah.json`: bagian yang hilang atau salah tulis (misalnya nama zona), nomor kembar, meja yang
+bertumpuk, keluar lantai, atau menembus dinding, dan foto menu yang tidak ada. Pesannya menyebut
+berkas, item, dan bagian yang salah, misalnya `menu.json, kopi-susu: gula harus angka atau null`.
+Kalau pesannya menyebut tanda baca (misalnya `JSON` atau `parse`), periksa koma, kurung, dan tanda
+kutip di berkas yang disebut.
+
+`npm run build` menjalankan pemeriksaan yang sama lebih dulu dan berhenti kalau ada yang salah.
+Pemeriksaan ini tidak tahu apakah isinya benar (harga, alergen, ejaan nama), jadi lihat juga
 hasilnya di peramban.
 
 ## Mengganti nama cafe
@@ -65,11 +75,7 @@ Buka `src/data/denah.json`, bagian `meja`. Satu baris adalah satu meja:
 
 Angka desimal ditulis dengan titik (`0.7`, bukan `0,7`).
 
-Untuk memeriksa apakah ada meja yang bertumpuk, keluar dinding, atau bernomor kembar:
-
-```
-npx vitest run tests/denah.test.ts -t "denah asli lolos"
-```
+Setelah mengubah meja, jalankan `npm run cek`.
 
 Dinding, jendela, taman, tangga, bar, dan tulisan nama ruang ada di berkas yang sama,
 di bagian `taman`, `tangga`, dan `lantai`.
@@ -81,7 +87,7 @@ Buka `src/data/menu.json`. Satu baris adalah satu makanan atau minuman:
 | Bagian | Isinya |
 |---|---|
 | `id` | Kode unik tanpa spasi, misalnya `nasi-goreng`. |
-| `jenis` | `makanan` atau `minuman`. Makanan ikut tampil di meja putar. |
+| `jenis` | `makanan` atau `minuman`. Enam baris makanan pertama tampil di meja putar; semua makanan tetap ada di daftar. |
 | `nama` | Nama yang tampil. |
 | `gambar` | Lokasi foto, lihat bagian berikutnya. |
 | `bahan`, `alergen` | Daftar, misalnya `["telur", "susu"]`. |
@@ -118,7 +124,9 @@ Foto harus sesuai dengan nama menunya.
       "Denah konsep" serta "Tempatnya belum ada".
 - [ ] `src/halaman/info.ts`: cerita, daftar fasilitas, dan pertanyaan umum.
 - [ ] `src/halaman/meja.ts`: judul "Denah konsep".
-- [ ] `src/lib/meja.ts`: aturan meeting tiap zona.
+- [ ] Aturan meeting tiap zona. Mengganti kata-katanya saja cukup di `ATURAN_MEETING` pada
+      `src/lib/meja.ts`. Mengganti **aturannya** (boleh atau tidak) berarti mengubah `ATURAN_MEETING`
+      dan `bolehMeeting` di `src/lib/meja.ts`, serta pertanyaan umum di `src/halaman/info.ts`.
 - [ ] Logo: ikon tab masih kosong (baris `rel="icon"` di keempat berkas `index.html`).
 - [ ] Keempat berkas `index.html`, `meja/index.html`, `menu/index.html`, `info/index.html`:
       hapus baris `<meta name="robots" content="noindex">` supaya web bisa ditemukan di Google,
@@ -128,6 +136,7 @@ Teks tur dan fasilitas ditulis terpisah dari denah, jadi **tidak ikut berubah** 
 
 ## Untuk programmer
 
-`npm test` menjalankan semua pemeriksaan. Sebagian mencocokkan data contoh (jumlah meja,
+`npm test` menjalankan semua pemeriksaan, termasuk pemeriksaan kode. Sebagian mencocokkan data contoh (jumlah meja,
 jumlah kursi tiap zona, isi menu, nama `[nama cafe]`). Setelah data diganti dengan data asli,
 pemeriksaan itu akan gagal dan angkanya perlu disesuaikan.
+`npm run cek` (`tests/data.test.ts`) tidak mematok isi contoh, jadi tetap berlaku untuk data asli.

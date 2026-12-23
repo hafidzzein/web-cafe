@@ -50,7 +50,7 @@ body { container-type: inline-size; }
 .putar-tombol { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem; }
 .putar-tombol button { min-width: 48px; min-height: 48px; background: var(--panel); border: 1px solid var(--sekunder); border-radius: 6px; color: var(--tulisan); font: inherit; font-size: 1.25rem; cursor: pointer; }
 .putar-tombol button:hover { border-color: var(--aksen); }
-.putar-tombol button:disabled { border-style: dashed; color: var(--sekunder); cursor: not-allowed; }
+.putar-tombol button[aria-disabled="true"] { border-color: var(--sekunder); border-style: dashed; color: var(--sekunder); cursor: not-allowed; }
 .putar-tombol a { display: inline-flex; align-items: center; min-height: 44px; margin-left: .5rem; }
 
 /* Layar lebar: teks di kiri, meja terpotong di tepi kanan, piring depan di sisi kiri meja. */

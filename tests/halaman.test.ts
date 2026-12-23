@@ -37,6 +37,15 @@ test('isi info yang sudah ada tampil apa adanya dan aman', () => {
   expect(document.body.textContent).toContain('08.00 <b>');
   expect(document.querySelector('main a[href^="https:"]')!.getAttribute('href')).toBe('https://example.com/a?b=1&c="2"');
 });
+test('jawaban "Sudah buka?" mengikuti status', () => {
+  const jawaban = (status: string) => {
+    const c = { ...cafe, status };
+    isiInfo(pasangKerangka('info', c), c);
+    return [...document.querySelectorAll('h3')].find(h => h.textContent === 'Sudah buka?')!.nextElementSibling!.textContent!;
+  };
+  expect(jawaban('Segera hadir')).toContain('Belum.');
+  expect(jawaban('Buka')).toBe('Status saat ini: "Buka".');
+});
 test('judul tab diambil dari nama cafe', () => {
   const c = { ...cafe, nama: 'Teduh' };
   pasangKerangka('beranda', c);

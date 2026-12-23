@@ -90,5 +90,6 @@ export function isiMenu(main: HTMLElement, m: ItemMenu[]): void {
   });
 
   gambar();
-  pasangMejaPutar(satu('#meja-putar'), m.filter(i => i.jenis === 'makanan'));
+  // Meja putar muat 6 piring (spec 5.3); semua makanan tetap ada di daftar.
+  pasangMejaPutar(satu('#meja-putar'), m.filter(i => i.jenis === 'makanan').slice(0, 6));
 }

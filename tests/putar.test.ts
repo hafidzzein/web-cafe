@@ -39,7 +39,8 @@ test('tampilan', () => {
   pasang();
   expect(document.querySelectorAll('.piring').length).toBe(6);
   expect(teks()).toContain('Nasi ayam panggang');
-  expect(satu('[data-arah="mundur"]').disabled).toBe(true);
+  expect(satu('[data-arah="mundur"]').getAttribute('aria-disabled')).toBe('true');
+  expect(satu('[data-arah="mundur"]').disabled).toBe(false);
   expect(satu('a[href="#daftar-menu"]').textContent).toBe('Lihat semua menu');
   expect([...document.querySelectorAll<HTMLElement>('.piring')].map(p => p.tabIndex)).toEqual([0, -1, -1, -1, -1, -1]);
 });
@@ -51,19 +52,17 @@ test('tanpa gerakan, tombol langsung mengganti piring', () => {
   expect(teks()).toContain('Ikan kembung sambal matah');
 });
 
-test('di ujung, fokus pindah ke tombol yang masih bisa dipakai', () => {
+test('di ujung, fokus tetap di tombol yang ditandai tidak aktif', () => {
   tanpaGerakan();
   pasang();
   const maju = satu('[data-arah="maju"]');
   maju.focus();
-  const fokus = vi.spyOn(satu('[data-arah="mundur"]'), 'focus');
-  for (let i = 0; i < 5; i++) maju.click();
-  expect(fokus).toHaveBeenLastCalledWith({ preventScroll: true });
-  expect(maju.disabled).toBe(true);
-  expect(document.activeElement).toBe(satu('[data-arah="mundur"]'));
-  const balik = vi.spyOn(maju, 'focus');
-  for (let i = 0; i < 5; i++) satu('[data-arah="mundur"]').click();
-  expect(balik).toHaveBeenLastCalledWith({ preventScroll: true });
+  for (let i = 0; i < 6; i++) maju.click(); // satu klik lebih dari yang dibutuhkan
+  expect(teks()).toContain(makanan[5].nama);
+  expect(maju.getAttribute('aria-disabled')).toBe('true');
+  expect(document.activeElement).toBe(maju);
+  satu('[data-arah="mundur"]').click();
+  expect(maju.getAttribute('aria-disabled')).toBe('false');
 });
 
 test('geser mendatar pindah satu piring, geser tegak atau pendek tidak', () => {
@@ -104,6 +103,13 @@ test('dengan gerakan, tombol menggulir ke piring tujuan dan scroll menentukan is
   window.dispatchEvent(new Event('scroll'));
   await new Promise(r => requestAnimationFrame(r));
   expect(teks()).toContain(makanan[2].nama);
+});
+
+test('meja putar memuat paling banyak 6 makanan, daftar memuat semuanya', () => {
+  document.body.innerHTML = '<main></main>';
+  isiMenu(satu<HTMLElement>('main'), [...menu, { ...makanan[0], id: 'ketujuh', nama: 'Makanan ketujuh' }]);
+  expect(document.querySelectorAll('.piring').length).toBe(6);
+  expect(document.querySelectorAll('[data-jenis="makanan"] li').length).toBe(7);
 });
 
 test('klik piring depan melepas filter lalu membuka item di daftar', () => {

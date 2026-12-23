@@ -17,7 +17,9 @@ const FASILITAS = [
 
 function tanyaJawab(c: Cafe): [string, string][] {
   return [
-    ['Sudah buka?', `Belum. Statusnya masih "${c.status}", dan denah di web ini adalah denah konsep.`],
+    ['Sudah buka?', c.status === 'Segera hadir'
+      ? `Belum. Statusnya masih "${c.status}", dan denah di web ini adalah denah konsep.`
+      : `Status saat ini: "${c.status}".`],
     ['Boleh meeting online?', 'Boleh di area kerja biasa dan teras dengan suara pelan, atau di bilik telepon dan ruang meeting dengan pintu ditutup. Di area hening dan pojok baca tidak boleh.'],
     ['Ada area hening tanpa tangga?', 'Ada. Ruang hening kecil di lantai 1 punya enam kursi.'],
   ];

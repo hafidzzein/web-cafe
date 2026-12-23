@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { denah } from '../src/data';
 import { isiMeja } from '../src/halaman/meja';
 
@@ -12,6 +12,39 @@ const tekan = (s: string, key: string) => {
   return e;
 };
 
+afterEach(() => vi.restoreAllMocks());
+
+// jsdom tidak menghitung tata letak. Bingkai: 300px mulai x=16; meja ada di titik 900px isi denah (lebar 40px).
+function tiruTataLetak() {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    if (this.classList.contains('bingkai-denah')) return { left: 16, width: 300 } as DOMRect;
+    if (this.hasAttribute('data-meja')) return { left: 16 + 900 - (this.closest('.bingkai-denah')!.scrollLeft || 0), width: 40 } as DOMRect;
+    return { left: 0, width: 0, top: 0, bottom: 0 } as DOMRect;
+  });
+}
+const TENGAH = 900 + 20 - 150;
+
+test('meja dari daftar digeser ke tengah bingkai', () => {
+  tiruTataLetak();
+  buka();
+  satu('.bingkai-denah').scrollLeft = 200;
+  klik('[data-pilih="115"]');
+  expect(satu('.bingkai-denah').scrollLeft).toBe(TENGAH);
+});
+test('meja dari alamat digeser ke tengah bingkai', () => {
+  tiruTataLetak();
+  buka('?meja=115');
+  expect(satu('.bingkai-denah').scrollLeft).toBe(TENGAH);
+});
+test('meja yang diklik atau ditekan di denah tidak menggeser denah', () => {
+  tiruTataLetak();
+  buka();
+  satu('.bingkai-denah').scrollLeft = 200;
+  klik('[data-meja="115"]');
+  expect(satu('.bingkai-denah').scrollLeft).toBe(200);
+  tekan('[data-meja="114"]', 'Enter');
+  expect(satu('.bingkai-denah').scrollLeft).toBe(200);
+});
 test('jumlah hasil per lantai', () => {
   buka('?zona=hening');
   expect(document.querySelector('[data-lantai="1"]')!.textContent).toBe('Lantai 1 (6 meja)');
@@ -95,9 +128,15 @@ test('pindah lantai melepas meja dari lantai lain', () => {
 });
 test('posisi geser denah tetap setelah digambar ulang', () => {
   buka();
-  satu('.bingkai-denah').scrollLeft = 200;
+  // Seperti peramban: posisi geser hilang saat isi bingkai diganti.
+  const bingkai = satu('.bingkai-denah');
+  const isi = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML')!;
+  let geser = 0;
+  Object.defineProperty(bingkai, 'scrollLeft', { get: () => geser, set: (v: number) => { geser = v; } });
+  Object.defineProperty(bingkai, 'innerHTML', { set(v: string) { isi.set!.call(this, v); geser = 0; } });
+  bingkai.scrollLeft = 200;
   klik('[data-meja="104"]');
-  expect(satu('.bingkai-denah').scrollLeft).toBe(200);
+  expect(bingkai.scrollLeft).toBe(200);
 });
 test('fokus pindah ke filter yang dilepas', () => {
   buka('?zona=teras&colokan=1');

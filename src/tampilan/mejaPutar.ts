@@ -46,8 +46,8 @@ export function pasangMejaPutar(wadah: HTMLElement, makanan: ItemMenu[]): void {
   const panggung = satu('.putar-panggung');
   const meja = satu('.meja');
   const teks = satu('.putar-teks');
-  const mundur = satu<HTMLButtonElement>('[data-arah="mundur"]');
-  const maju = satu<HTMLButtonElement>('[data-arah="maju"]');
+  const mundur = satu('[data-arah="mundur"]');
+  const maju = satu('[data-arah="maju"]');
   const tombolPiring = [...wadah.querySelectorAll<HTMLButtonElement>('.piring')];
 
   const media = typeof matchMedia === 'function' ? matchMedia(DIAM) : null;
@@ -62,12 +62,9 @@ export function pasangMejaPutar(wadah: HTMLElement, makanan: ItemMenu[]): void {
       t.tabIndex = j === i ? 0 : -1;
       t.setAttribute('aria-label', j === i ? `${makanan[j].nama}, lihat di daftar` : makanan[j].nama);
     });
-    const fokus = document.activeElement;
-    mundur.disabled = i === 0;
-    maju.disabled = i === n - 1;
-    // Tombol yang dimatikan kehilangan fokus: pindahkan ke arah sebaliknya.
-    if (fokus === mundur && mundur.disabled) maju.focus({ preventScroll: true });
-    if (fokus === maju && maju.disabled) mundur.focus({ preventScroll: true });
+    // aria-disabled, bukan disabled: tombol di ujung tetap memegang fokus.
+    mundur.setAttribute('aria-disabled', String(i === 0));
+    maju.setAttribute('aria-disabled', String(i === n - 1));
   }
 
   const pilih = (i: number) => tampil(i, sudutMeja(progresDariIndeks(i, n), n));
@@ -115,6 +112,7 @@ export function pasangMejaPutar(wadah: HTMLElement, makanan: ItemMenu[]): void {
   bagian.addEventListener('click', e => {
     const t = (e.target as Element).closest('button');
     if (!t) return;
+    if (t.getAttribute('aria-disabled') === 'true') return;
     if (t.dataset.arah) return pindah(terpilih + (t.dataset.arah === 'maju' ? 1 : -1));
     // detail 0 = dari keyboard; klik penunjuk di ujung geseran bukan pilihan.
     if (digeser && e.detail) return;
