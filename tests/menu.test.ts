@@ -1,0 +1,94 @@
+import { beforeEach, expect, test } from 'vitest';
+import { menu } from '../src/data';
+import type { ItemMenu } from '../src/data/tipe';
+import { isiMenu } from '../src/halaman/menu';
+import { bisaDisaring, saringMenu, tampilGizi, tampilHarga } from '../src/lib/menu';
+
+const contoh = (u: Partial<ItemMenu>): ItemMenu => ({ ...menu[0], ...u });
+
+beforeEach(() => { document.body.innerHTML = '<main></main>'; });
+
+function pasang(m: ItemMenu[] = menu) {
+  const main = document.querySelector('main')!;
+  isiMenu(main, m);
+  const tombol = (s: string) => main.querySelector<HTMLButtonElement>(`[data-saring="${s}"]`)!;
+  const tampak = () => [...main.querySelectorAll<HTMLElement>('li[id^="menu-"]')]
+    .filter(li => !li.closest('[hidden]')).map(li => li.id.slice(5));
+  return { main, tombol, tampak };
+}
+
+test('6 makanan dan 6 minuman, semuanya contoh', () => {
+  expect(menu.filter(m => m.jenis === 'makanan').length).toBe(6);
+  expect(menu.filter(m => m.jenis === 'minuman').length).toBe(6);
+  expect(menu.every(m => m.contoh && m.harga === null && m.protein === null)).toBe(true);
+});
+
+test('nol berbeda dari kosong', () => {
+  expect(tampilGizi(0, 'g')).toBe('0 g');
+  expect(tampilGizi(null, 'g')).toBe('Belum dihitung');
+  expect(tampilHarga(null)).toBe('Belum ditentukan');
+  expect(tampilHarga(25000)).toBe('Rp25.000');
+});
+
+test('filter hanya memakai data yang terisi', () => {
+  const a = contoh({ id: 'a', protein: 20 }), b = contoh({ id: 'b', protein: 19 }), c = contoh({ id: 'c', protein: null });
+  expect(saringMenu([a, b, c], new Set(['protein'])).map(m => m.id)).toEqual(['a']);
+  expect(saringMenu(menu, new Set(['kafein'])).map(m => m.id)).toEqual(['jus-jambu', 'susu-kedelai-jahe', 'air-lemon-timun']);
+  expect(bisaDisaring(menu, 'protein')).toBe(false);
+  expect(bisaDisaring(menu, 'kafein')).toBe(true);
+});
+
+test('filter digabung dengan DAN', () => {
+  expect(saringMenu(menu, new Set(['gula', 'vegetarian', 'kafein'])).map(m => m.id))
+    .toEqual(['jus-jambu', 'susu-kedelai-jahe', 'air-lemon-timun']);
+});
+
+test('filter tanpa data dimatikan dengan alasan', () => {
+  const { tombol } = pasang();
+  expect(tombol('protein').disabled).toBe(true);
+  expect(tombol('gula').disabled).toBe(false);
+  expect(tombol('vegetarian').disabled).toBe(false);
+  expect(document.body.textContent).toContain('Filter protein aktif setelah gizinya dihitung');
+});
+
+test('kafein hanya di minuman, alergen kosong tidak disebut bebas', () => {
+  const { main } = pasang();
+  expect(main.querySelector('#menu-kopi-hitam')!.textContent).toContain('Kafein');
+  expect(main.querySelector('#menu-gado-gado')!.textContent).not.toContain('Kafein');
+  expect(main.querySelector('#menu-kopi-hitam')!.textContent).toContain('Belum ada yang tercatat');
+  expect(main.querySelectorAll('.label-contoh').length).toBe(12);
+});
+
+test('tombol filter menyaring daftar dan bisa dilepas', () => {
+  const { main, tombol, tampak } = pasang();
+  expect(tampak().length).toBe(12);
+  tombol('kafein').click();
+  expect(tombol('kafein').getAttribute('aria-pressed')).toBe('true');
+  expect(tampak()).toEqual(['jus-jambu', 'susu-kedelai-jahe', 'air-lemon-timun']);
+  expect(main.querySelector<HTMLElement>('[data-jenis="makanan"]')!.hidden).toBe(true);
+  tombol('kafein').click();
+  expect(tampak().length).toBe(12);
+});
+
+test('hasil kosong punya tombol hapus filter', () => {
+  const { main, tombol, tampak } = pasang([contoh({ vegetarian: false })]);
+  tombol('vegetarian').click();
+  expect(tampak()).toEqual([]);
+  expect(main.textContent).toContain('Tidak ada menu yang cocok');
+  main.querySelector<HTMLButtonElement>('#hapus-filter')!.click();
+  expect(tampak().length).toBe(1);
+  expect(tombol('vegetarian').getAttribute('aria-pressed')).toBe('false');
+  expect(main.querySelector('#hapus-filter')).toBeNull();
+  expect(document.activeElement).toBe(tombol('gula'));
+});
+
+test('nama aneh aman', () => {
+  pasang([contoh({ nama: 'Kopi & <i>Roti</i> "pagi"' })]);
+  expect(document.querySelector('#daftar-menu i')).toBeNull();
+  expect(document.body.textContent).toContain('Kopi & <i>Roti</i> "pagi"');
+});
+
+test('setiap gambar ada', () => {
+  const berkas = Object.keys(import.meta.glob('/public/menu/*.svg'));
+  for (const m of menu) expect(berkas).toContain('/public' + m.gambar);
+});

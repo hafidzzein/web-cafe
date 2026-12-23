@@ -1,0 +1,24 @@
+/* Daftar menu */
+#daftar-menu { margin-top: 1.5rem; }
+#daftar-menu [hidden] { display: none; }
+
+.pilihan { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+#daftar-menu button { min-height: 44px; min-width: 44px; padding: .4rem .9rem; background: var(--panel); border: 1px solid var(--sekunder); border-radius: 6px; color: var(--tulisan); font: inherit; line-height: 1.3; cursor: pointer; }
+#daftar-menu button:hover { border-color: var(--aksen); }
+#daftar-menu button[aria-pressed="true"] { background: var(--aksen); border-color: var(--aksen); color: var(--panel); font-weight: 600; }
+/* Tanda centang dari garis, supaya keadaan aktif tidak hanya dibedakan warna. */
+#daftar-menu button[aria-pressed="true"]::before { content: ''; display: inline-block; width: .4em; height: .75em; margin: 0 .65em .1em .15em; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#daftar-menu button:disabled { border-style: dashed; color: var(--sekunder); cursor: not-allowed; }
+#daftar-menu button:disabled:hover { border-color: var(--sekunder); }
+
+.jumlah { margin: .75rem 0 0; color: var(--sekunder); }
+#kosong button { margin-top: .5rem; }
+
+#daftar-menu h3 { margin-top: 2rem; }
+#daftar-menu ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+#daftar-menu li { min-width: 0; padding: 1rem 1.25rem; scroll-margin-top: 1rem; }
+#daftar-menu img { display: block; width: 100%; max-width: 14rem; height: auto; margin: 0 auto .75rem; }
+#daftar-menu li p { margin-bottom: .5rem; }
+#daftar-menu dl { padding: 0; }
+#daftar-menu dl div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .75rem; padding-block: .25rem; border-top: 1px solid var(--garis); }
+#daftar-menu dd { margin: 0; }

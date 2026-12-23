@@ -23,3 +23,9 @@ export interface Cafe {
   jam: string | null; alamat: string | null; kontak: string | null;
   media: { nama: string; url: string }[];
 }
+export interface ItemMenu {
+  id: string; jenis: 'makanan' | 'minuman'; nama: string; gambar: string;
+  bahan: string[]; alergen: string[]; vegetarian: boolean; tanpaGulaTambahan: boolean;
+  harga: number | null; kalori: number | null; protein: number | null;
+  gula: number | null; kafein: number | null; contoh: boolean;
+}
