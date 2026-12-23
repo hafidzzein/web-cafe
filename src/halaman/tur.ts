@@ -1,6 +1,7 @@
 import { alamat } from '../lib/alamat';
 import type { Denah } from '../data/tipe';
 import { kartuMeja } from '../tampilan/kartuMeja';
+import { pasangLayarMuat } from '../tampilan/layarMuat';
 import type { Panggung, Tanda } from '../ruang/panggung';
 
 const KUNCI = 'pembuka-sudah';
@@ -29,7 +30,8 @@ export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
   const langkah = [...main.querySelectorAll<HTMLElement>('[data-langkah]')];
   const kartu = satu('#kartu-3d'), lapisan = satu('.tanda-meja');
   const diam = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const matikan = () => { akar.classList.remove('pakai-3d', 'pembuka-jalan', 'lihat-meja', 'siap-3d'); };
+  const muat = pasangLayarMuat();
+  const matikan = () => { muat.tutup(); akar.classList.remove('pakai-3d', 'pembuka-jalan', 'lihat-meja', 'siap-3d'); };
   const diminta = Number(new URLSearchParams(location.search).get('meja'));
   const mejaAwal = d.meja.find(m => m.id === diminta) ?? null;
   const perluPembuka = !diam && !mejaAwal && !location.hash && scrollY < 40 && !sudah.get();
@@ -41,7 +43,7 @@ export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
   try {
     const [a, b] = await Promise.all([import('../ruang/panggung'), import('../ruang/jalur')]);
     titikTerdekat = b.titikTerdekat;
-    panggung = await a.Panggung.buat(kanvas, d, { onTanda: pasangTanda, onGagal: matikan });
+    panggung = await a.Panggung.buat(kanvas, d, { onTanda: pasangTanda, onGagal: matikan }, muat.maju);
   } catch (e) {
     console.warn('Ruang 3D tidak bisa dibuka, memakai denah 2D.', e);
     matikan();
@@ -183,5 +185,6 @@ export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
   else if (location.hash === '#tur') { keTitik(1); ikuti(true); }
   if (perluPembuka && scrollY <= 8) panggung.putarPembuka(selesai); else akar.classList.remove('pembuka-jalan');
   akar.classList.add('siap-3d');
+  muat.tutup();
   if (import.meta.env.DEV) Object.assign(window, { panggung });
 }

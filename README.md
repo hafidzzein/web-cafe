@@ -171,7 +171,7 @@ Benda, permukaan, dan foto taman di luar jendela berasal dari [Poly Haven](https
 
 - `python alat/permukaan.py <folder permukaan>` menulis tekstur di `public/ruang/`.
 - `blender -b --factory-startup --python alat/model.py -- <folder model>` menulis `public/ruang/benda*`.
-- `blender -b --factory-startup --python alat/langit.py -- <berkas .hdr>` menulis `public/ruang/langit.jpg`.
+- `blender -b --factory-startup --python alat/langit.py -- <berkas .hdr>` menulis `public/ruang/langit.webp`.
 - `python alat/daun.py <folder textures island_tree_02>` menulis ranting daun dan kulit pohon di `public/ruang/`.
 - `python alat/foto.py <folder foto>` memotong foto menu jadi persegi di `public/menu/`.
 

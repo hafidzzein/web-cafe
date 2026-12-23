@@ -59,7 +59,9 @@ for r in kecil:
     daftar.append(r['n'])
     a += r['n']
 # Tiap saluran disimpan berurutan lalu dimampatkan; ukurannya jauh lebih kecil.
-bita = (np.concatenate(keluar) * 255 + .5).astype('u1')
+# Dibulatkan (terang per 4, rona per 16 dari 255): tidak terlihat bedanya, berkasnya hampir separuh.
+LANGKAH = np.array([4, 16, 4, 16], 'f4')
+bita = np.clip(np.round(np.concatenate(keluar) * 255 / LANGKAH) * LANGKAH, 0, 255).astype('u1')
 open(KELUAR + '/titik.dat', 'wb').write(gzip.compress(bita.T.tobytes(), 9, mtime=0))
 
 # Bayangan di tanah: merah = keadaan A, hijau = B, biru = C.

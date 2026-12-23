@@ -6,6 +6,7 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Denah, Meja } from '../data/tipe';
+import { buatMuatan } from '../lib/muatan';
 import { kendali, muatPanggang, muatTekstur, type Panggang, type Tekstur } from './bahan';
 import { bangunRuang, type Ruang } from './benda';
 import { muatBenda, type Benda } from './model';
@@ -55,12 +56,14 @@ export class Panggung {
   private readonly kini: Pandangan = { mata: new Vector3(), lihat: new Vector3() };
 
   /** Memuat bahan dan cahaya. Kalau cahaya hasil hitungan tidak ada atau tidak cocok, dipakai lampu biasa. */
-  static async buat(kanvas: HTMLCanvasElement, denah: Denah, opsi: OpsiPanggung): Promise<Panggung> {
+  static async buat(kanvas: HTMLCanvasElement, denah: Denah, opsi: OpsiPanggung, lapor?: (bagian: number) => void): Promise<Panggung> {
+    const pantau = buatMuatan(lapor);
     const [tekstur, panggang, benda] = await Promise.all([
-      muatTekstur(),
-      muatPanggang().catch(e => { console.warn('Cahaya hasil hitungan tidak bisa dimuat.', e); return undefined; }),
-      muatBenda().catch(e => { console.warn('Benda pindaian tidak bisa dimuat.', e); return undefined; }),
+      muatTekstur(pantau),
+      muatPanggang(pantau).catch(e => { console.warn('Cahaya hasil hitungan tidak bisa dimuat.', e); return undefined; }),
+      pantau(muatBenda(), 800).catch(e => { console.warn('Benda pindaian tidak bisa dimuat.', e); return undefined; }),
     ]);
+    await new Promise(r => setTimeout(r, 60)); // memberi layar muat waktu menggambar sebelum ruang dirakit
     return new Panggung(kanvas, denah, opsi, tekstur, panggang, benda);
   }
 
@@ -75,7 +78,7 @@ export class Panggung {
     this.luar.renderOrder = -1;
     this.luar.visible = false;
     this.scene.add(this.luar);
-    new TextureLoader().load(alamat('/ruang/langit.jpg'), peta => {
+    new TextureLoader().load(alamat('/ruang/langit.webp'), peta => {
       peta.colorSpace = SRGBColorSpace;
       this.luar.material.map = peta;
       this.luar.material.needsUpdate = true;

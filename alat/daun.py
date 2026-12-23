@@ -41,6 +41,6 @@ b[b[..., 3] < 8, :3] = (190, 200, 150)  # tepi tidak menghitam saat dikecilkan k
 Image.fromarray(b).save(f'{KELUAR}/daun.webp', quality=84, method=6, exact=True)
 
 g = np.asarray(Image.open(f'{SUMBER}/island_tree_02_branches_diff_1k.jpg').convert('RGB').resize((512, 512), Image.LANCZOS), 'f4') / 255
-Image.fromarray((np.clip(.75 * g / g.reshape(-1, 3).mean(0), 0, 1) * 255).astype('u1')).save(f'{KELUAR}/pepaga.jpg', quality=80)
-Image.open(f'{SUMBER}/island_tree_02_branches_nor_gl_1k.jpg').convert('RGB').resize((512, 512), Image.LANCZOS).save(f'{KELUAR}/pepaga_n.jpg', quality=82)
-print({f: os.path.getsize(f'{KELUAR}/{f}') // 1024 for f in ('daun.webp', 'pepaga.jpg', 'pepaga_n.jpg')}, 'tertutup', round(float((b[..., 3] > 127).mean()), 2))
+Image.fromarray((np.clip(.75 * g / g.reshape(-1, 3).mean(0), 0, 1) * 255).astype('u1')).save(f'{KELUAR}/pepaga.webp', quality=80, method=6)
+Image.open(f'{SUMBER}/island_tree_02_branches_nor_gl_1k.jpg').convert('RGB').resize((512, 512), Image.LANCZOS).save(f'{KELUAR}/pepaga_n.webp', quality=82, method=6)
+print({f: os.path.getsize(f'{KELUAR}/{f}') // 1024 for f in ('daun.webp', 'pepaga.webp', 'pepaga_n.webp')}, 'tertutup', round(float((b[..., 3] > 127).mean()), 2))

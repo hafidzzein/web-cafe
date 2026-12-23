@@ -19,7 +19,7 @@ def derau(n, fx, fy, pangkat=1.0):
 
 
 def simpan(nama, rgb, mutu=86):
-    Image.fromarray((np.clip(rgb, 0, 1) * 255).astype('uint8')).save(os.path.join(KELUAR, nama), quality=mutu)
+    Image.fromarray((np.clip(rgb, 0, 1) * 255).astype('uint8')).save(os.path.join(KELUAR, nama), quality=mutu, method=6)
 
 
 def normal(t, kuat):
@@ -41,7 +41,7 @@ for _ in range(900):
     sudut = np.arctan2(s, q)
     m = np.hypot(q, s * 1.6) < r * (1 + .22 * np.sin(3 * sudut + a * 5) + .14 * np.sin(5 * sudut + a))
     v[m] = palet[R.integers(5)] * R.uniform(.92, 1.04)
-simpan('batu.jpg', v)
+simpan('batu.webp', v)
 
 # Ubin dinding 10 x 10 cm, sedikit berbeda nada
 n, ub = 1024, 10
@@ -59,6 +59,6 @@ for i in range(ub):
         t[s] = ti
 v *= (1 + awan * .05)[..., None]
 v[t < .3] = (.86, .86, .83)
-simpan('ubin.jpg', v)
-simpan('ubin_n.jpg', normal(t + awan * .12, 1.0))
-print({f: os.path.getsize(os.path.join(KELUAR, f)) // 1024 for f in sorted(os.listdir(KELUAR)) if f.endswith('.jpg')})
+simpan('ubin.webp', v)
+simpan('ubin_n.webp', normal(t + awan * .12, 1.0))
+print({f: os.path.getsize(os.path.join(KELUAR, f)) // 1024 for f in sorted(os.listdir(KELUAR)) if f.endswith('.webp')})

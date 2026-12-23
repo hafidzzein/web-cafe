@@ -21,7 +21,7 @@ def baca(n, jenis, u):
     return np.asarray(Image.open(f'{SUMBER}/{n}_{jenis}.jpg').convert('RGB').resize((u, u), Image.LANCZOS), 'f4') / 255
 
 def simpan(nama, a, mutu):
-    Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')).save(f'{KELUAR}/{nama}.jpg', quality=mutu)
+    Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')).save(f'{KELUAR}/{nama}.webp', quality=mutu, method=6)
 
 for nama, (n, u, terang, warna, kontras) in DAFTAR.items():
     a = baca(n, 'Diffuse', u)
@@ -34,4 +34,4 @@ for nama, (n, u, terang, warna, kontras) in DAFTAR.items():
     if nama in ('kayu', 'lantai', 'kulit'):
         r = baca(n, 'Rough', 512)
         simpan(nama + '_r', r / r.mean() * .5, 80)
-    print(nama, os.path.getsize(f'{KELUAR}/{nama}.jpg') // 1024, 'KB')
+    print(nama, os.path.getsize(f'{KELUAR}/{nama}.webp') // 1024, 'KB')
