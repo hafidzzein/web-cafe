@@ -1,0 +1,65 @@
+:root {
+  --latar: #d5dddf;
+  --panel: #e9edec;
+  --tulisan: #1c2b33;
+  --sekunder: #46575f;
+  --aksen: #17597a;
+  --colokan: #e6a817;
+  --hening: #b3c9d8;
+  --kerja: #dfcea3;
+  --bilik: #c6bbd5;
+  --baca: #debdae;
+  --taman: #a1be9c;
+  --kayu: #c4a274;
+  --servis: #cbd3d1;
+  --kursi: #7f939c;
+  --garis: #afbdc1;
+}
+
+.denah { display: block; width: 100%; height: auto; max-height: 680px; }
+.denah text { fill: var(--tulisan); font-family: 'Figtree Variable', Figtree, sans-serif; font-weight: 600; text-anchor: middle; }
+
+.denah .area-kerja { fill: var(--kerja); }
+.denah .area-hening { fill: var(--hening); }
+.denah .area-bilik,
+.denah .area-meeting { fill: var(--bilik); }
+.denah .area-baca { fill: var(--baca); }
+.denah .area-teras,
+.denah .area-taman { fill: var(--taman); }
+.denah .area-servis { fill: var(--servis); }
+
+.denah .bukaan-taman { stroke: var(--aksen); stroke-width: .1; }
+.denah .pohon { stroke: var(--tulisan); stroke-width: .04; stroke-dasharray: .12 .08; }
+.denah .taman-lantai-1 .bukaan-taman { fill: var(--taman); }
+.denah .taman-lantai-1 .pohon { fill: none; }
+.denah .taman-lantai-2 .bukaan-taman { fill: var(--panel); }
+.denah .taman-lantai-2 .pohon { fill: var(--taman); }
+
+.denah .bar { fill: var(--kayu); }
+.denah .rak { fill: var(--kayu); stroke: var(--tulisan); stroke-width: .04; }
+
+.denah .kursi { fill: var(--kursi); }
+.denah .atas { fill: var(--kayu); }
+.denah .bilik { fill: var(--bilik); stroke: var(--tulisan); stroke-width: .1; }
+.denah .bukaan { fill: var(--panel); }
+.denah .colokan { fill: var(--colokan); stroke: var(--tulisan); stroke-width: .025; }
+
+.denah .meja[role="button"] { cursor: pointer; }
+.denah .meja.redup { opacity: .3; }
+.denah .meja.terpilih .atas { fill: var(--aksen); stroke: var(--tulisan); stroke-width: .1; }
+.denah .meja.terpilih .bilik { stroke: var(--aksen); stroke-width: .18; }
+
+/* Bingkai sendiri, karena outline pada elemen SVG tidak seragam antar peramban. */
+.denah .cincin { fill: none; stroke: none; pointer-events: none; }
+.denah .meja:focus-visible { outline: none; opacity: 1; }
+.denah .meja:focus-visible .cincin { stroke: var(--tulisan); stroke-width: .12; }
+
+.denah .tangga { fill: var(--panel); }
+.denah .anak-tangga { stroke: var(--sekunder); stroke-width: .04; }
+.denah .panah { fill: none; stroke: var(--aksen); stroke-width: .09; }
+
+.denah .dinding { stroke: var(--tulisan); stroke-width: .1; }
+.denah .dinding-luar { fill: none; stroke: var(--tulisan); stroke-width: .2; }
+.denah .jendela { stroke: var(--panel); stroke-width: .09; }
+.denah .ambang { stroke: var(--panel); stroke-width: .26; }
+.denah .daun-pintu { fill: none; stroke: var(--tulisan); stroke-width: .05; }
