@@ -83,3 +83,4 @@ dt { font-weight: 700; }
 dd { margin: 0 0 .75rem; }
 dd:last-child { margin-bottom: 0; }
 section h3 + p { margin-bottom: 1.5rem; }
+@media (max-width: 480px) { .kepala nav { column-gap: .9rem; } .kepala nav .merek { margin-right: 0; } }

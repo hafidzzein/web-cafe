@@ -108,3 +108,13 @@ export function bersilang(a: Titik, b: Titik, g: Garis): boolean {
 export const terhalang = (a: Titik, b: Titik, dinding: Garis[]) => dinding.some(g => bersilang(a, b, g));
 export const diDalam = (p: Titik, k: Kotak, tepi = 0) =>
   p.x > k.x - tepi && p.x < k.x + k.w + tepi && p.y > k.y - tepi && p.y < k.y + k.h + tepi;
+
+/** Tanda pengenal bentuk ruang. Berubah kalau dinding, meja, atau perabot di denah.json bergeser. */
+export function sidikDenah(d: Denah): string {
+  const isi = JSON.stringify([d.taman, d.tangga,
+    d.lantai.map(l => [l.w, l.h, l.area, l.dinding, l.jendela, l.bar, l.rak, l.pintuMasuk]),
+    d.meja.map(m => [m.id, m.lantai, m.zona, m.x, m.y, m.w, m.h, m.kursi, m.colokan > 0, m.pintu])]);
+  let h = 2166136261;
+  for (let i = 0; i < isi.length; i++) h = Math.imul(h ^ isi.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(16);
+}

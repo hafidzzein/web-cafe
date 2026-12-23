@@ -40,7 +40,7 @@ export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
   try {
     const [a, b] = await Promise.all([import('../ruang/panggung'), import('../ruang/jalur')]);
     titikTerdekat = b.titikTerdekat;
-    panggung = new a.Panggung(kanvas, d, { onTanda: pasangTanda, onGagal: matikan });
+    panggung = await a.Panggung.buat(kanvas, d, { onTanda: pasangTanda, onGagal: matikan });
   } catch (e) {
     console.warn('Ruang 3D tidak bisa dibuka, memakai denah 2D.', e);
     matikan();

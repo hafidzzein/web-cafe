@@ -1,10 +1,11 @@
 import {
-  ACESFilmicToneMapping, CanvasTexture, DirectionalLight, HemisphereLight, Mesh, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator,
-  PointLight, RepeatWrapping, Scene, ShadowMaterial, SRGBColorSpace, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, DirectionalLight, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator,
+  PointLight, Scene, ShaderMaterial, ShadowMaterial, Vector3, WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Denah, Meja } from '../data/tipe';
-import { bangunRuang, polos, type Tekstur } from './benda';
+import { kendali, muatPanggang, muatTekstur, type Panggang, type Tekstur } from './bahan';
+import { bangunRuang, type Ruang } from './benda';
 import { dindingPenuh, terhalang, TINGGI } from './bangunan';
 import { lantaiTitik, pandanganMeja, pandanganTur, type Pandangan } from './jalur';
 
@@ -20,58 +21,15 @@ const jepit = (v: number) => Math.max(0, Math.min(1, v));
 const halus = (v: number) => { const t = jepit(v); return t * t * (3 - 2 * t); };
 const campur = (a: number, b: number, t: number) => a + (b - a) * t;
 
-function kanvas(n: number, isi: (c: CanvasRenderingContext2D) => void, ukuran: number): CanvasTexture {
-  const k = document.createElement('canvas');
-  k.width = k.height = n;
-  isi(k.getContext('2d')!);
-  const t = new CanvasTexture(k);
-  t.wrapS = t.wrapT = RepeatWrapping;
-  t.colorSpace = SRGBColorSpace;
-  t.repeat.set(1 / ukuran, 1 / ukuran);
-  t.anisotropy = 8;
-  return t;
-}
-
-/** Serat kayu dan papan lantai digambar sendiri, jadi tidak ada berkas gambar yang dimuat. */
-function buatTekstur(): Tekstur {
-  let b = 7;
-  const r = () => { b = (b * 16807) % 2147483647; return b / 2147483647; };
-  const serat = (c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, n: number) => {
-    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
-    for (let i = 0; i < n; i++) {
-      const yy = y + r() * h, g = 90 + r() * 90;
-      c.strokeStyle = `rgba(${g},${g * 0.85},${g * 0.7},${0.05 + r() * 0.12})`;
-      c.lineWidth = 0.6 + r() * 2;
-      c.beginPath(); c.moveTo(x - 5, yy);
-      c.bezierCurveTo(x + w * 0.3, yy + (r() - 0.5) * 9, x + w * 0.7, yy + (r() - 0.5) * 9, x + w + 5, yy);
-      c.stroke();
-    }
-    c.restore();
-  };
-  return {
-    kayu: kanvas(512, c => { c.fillStyle = '#fff'; c.fillRect(0, 0, 512, 512); serat(c, 0, 0, 512, 512, 240); }, 1.1),
-    lantai: kanvas(1024, c => {
-      const baris = 12, t = 1024 / baris;
-      for (let i = 0; i < baris; i++) {
-        const geser = (i * 377) % 1024;
-        for (let j = 0; j < 2; j++) for (const lipat of [0, -1024]) {
-          const x = geser + j * 512 + lipat, v = 232 + ((i * 7 + j * 13) % 5) * 5;
-          c.fillStyle = `rgb(${v},${v - 3},${v - 7})`; c.fillRect(x, i * t, 512, t);
-          serat(c, x, i * t, 512, t, 16);
-          c.fillStyle = 'rgba(70,60,45,.4)'; c.fillRect(x, i * t, 1.6, t); c.fillRect(x, i * t, 512, 1.6);
-        }
-      }
-    }, 2.2),
-  };
-}
-
 export class Panggung {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly kamera = new PerspectiveCamera(45, 1, 0.06, 140);
-  private readonly ruang;
-  private readonly matahari: DirectionalLight;
-  private readonly langit: HemisphereLight;
+  private ruang!: Ruang;
+  private terpanggang = false;
+  private readonly bayangTanah = { value: new Vector3(1, 0, 0) };
+  private readonly matahari = new DirectionalLight('#fff0d8', 3);
+  private readonly langit = new HemisphereLight('#e6f0f6', '#c9b592', 1.1);
   private readonly lampu: PointLight[] = [];
   private readonly dinding;
 
@@ -91,44 +49,67 @@ export class Panggung {
   private susunan = '';
   private readonly kini: Pandangan = { mata: new Vector3(), lihat: new Vector3() };
 
-  constructor(private readonly kanvas: HTMLCanvasElement, private readonly denah: Denah, private readonly opsi: OpsiPanggung) {
+  /** Memuat bahan dan cahaya. Kalau cahaya hasil hitungan tidak ada atau tidak cocok, dipakai lampu biasa. */
+  static async buat(kanvas: HTMLCanvasElement, denah: Denah, opsi: OpsiPanggung): Promise<Panggung> {
+    const [tekstur, panggang] = await Promise.all([
+      muatTekstur(),
+      muatPanggang().catch(e => { console.warn('Cahaya hasil hitungan tidak bisa dimuat.', e); return undefined; }),
+    ]);
+    return new Panggung(kanvas, denah, opsi, tekstur, panggang);
+  }
+
+  private constructor(private readonly kanvas: HTMLCanvasElement, private readonly denah: Denah, private readonly opsi: OpsiPanggung, tekstur: Tekstur, panggang?: Panggang) {
     this.diam = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.renderer = new WebGLRenderer({ canvas: kanvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.02;
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
-    this.renderer.shadowMap.autoUpdate = false;
-
-    this.ruang = bangunRuang(denah, buatTekstur());
+    try { this.ruang = bangunRuang(denah, tekstur, panggang); this.terpanggang = !!panggang; }
+    catch (e) { console.warn(e); this.ruang = bangunRuang(denah, tekstur); }
     this.scene.add(this.ruang.akar);
     const pmrem = new PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.42;
     pmrem.dispose();
+    if (this.terpanggang) this.pasangTanah(panggang!); else this.pasangLampu();
 
-    this.langit = new HemisphereLight('#e6f0f6', '#c9b592', 1.1);
-    this.matahari = new DirectionalLight('#fff0d8', 3);
-    this.matahari.position.set(23, 19, 17);
-    this.matahari.target.position.set(9, 1, 6.5);
-    this.matahari.castShadow = true;
-    this.matahari.shadow.mapSize.set(2048, 2048);
-    Object.assign(this.matahari.shadow.camera, { left: -15, right: 15, top: 13, bottom: -13, near: 2, far: 55 });
-    this.matahari.shadow.bias = -0.0004;
-    this.matahari.shadow.normalBias = 0.03;
-    this.matahari.shadow.radius = 4;
-    this.scene.add(this.langit, this.matahari, this.matahari.target);
+    this.dinding = { 1: dindingPenuh(denah, 1), 2: dindingPenuh(denah, 2) };
+    kanvas.addEventListener('webglcontextlost', this.hilang);
+    this.ukur();
+  }
+
+  private pasangTanah(p: Panggang): void {
+    const tanah = new Mesh(new PlaneGeometry(50, 50), new ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { peta: { value: p.tanah }, bobot: this.bayangTanah },
+      vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `varying vec2 v; uniform sampler2D peta; uniform vec3 bobot;
+        void main() { float g = 1. - dot(texture2D(peta, v).rgb, bobot); vec2 t = abs(v - .5) * 2.; float tepi = 1. - smoothstep(.7, 1., max(t.x, t.y));
+          gl_FragColor = vec4(.10, .15, .18, clamp(g - .07, 0., 1.) * .62 * tepi); }`,
+    }));
+    tanah.rotation.x = -Math.PI / 2;
+    tanah.position.set(9, -0.325, 6);
+    this.scene.add(tanah);
+  }
+
+  /** Cadangan kalau denah berubah dan cahayanya belum dihitung ulang. */
+  private pasangLampu(): void {
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    const m = this.matahari;
+    m.position.set(23, 19, 17);
+    m.target.position.set(9, 1, 6.5);
+    m.castShadow = true;
+    m.shadow.mapSize.set(2048, 2048);
+    Object.assign(m.shadow.camera, { left: -15, right: 15, top: 13, bottom: -13, near: 2, far: 55 });
+    m.shadow.bias = -0.0004;
+    m.shadow.normalBias = 0.03;
+    this.scene.add(this.langit, m, m.target);
     for (let i = 0; i < 3; i++) { const l = new PointLight('#ffd9a0', 0, 9, 1.6); this.lampu.push(l); this.scene.add(l); }
-
     const tanah = new Mesh(new PlaneGeometry(90, 90), new ShadowMaterial({ opacity: 0.16 }));
     tanah.rotation.x = -Math.PI / 2;
     tanah.position.set(9, -0.33, 6.5);
     tanah.receiveShadow = true;
     this.scene.add(tanah);
-
-    this.dinding = { 1: dindingPenuh(denah, 1), 2: dindingPenuh(denah, 2) };
-    kanvas.addEventListener('webglcontextlost', this.hilang);
-    this.ukur();
   }
 
   private hilang = (e: Event) => { e.preventDefault(); this.tutup(); this.opsi.onGagal(); };
@@ -233,7 +214,7 @@ export class Panggung {
     const r = this.ruang, d = p * LAMA_PEMBUKA;
     // Detik 0-2 garis denah, 2-4 bangkit, 4-5,5 warna dan tanaman.
     const gambar = p < 1 ? jepit(d / 1.7) : 1, bangkit = p < 1 ? halus((d - 1.9) / 2) : 1, tumbuh = p < 1 ? halus((d - 4.1) / 1.6) : 1;
-    polos.value = p < 1 ? 1 - halus((d - 3.9) / 1.4) : 0;
+    kendali.uPolos.value = p < 1 ? 1 - halus((d - 3.9) / 1.4) : 0;
     const diRuang = this.meja || this.dekat > 0;
     const s = diRuang ? (this.pandangMeja!.mata.y > TINGGI ? 8 : 3) : this.s;
     const turun = halus((s - 0.12) / 0.42), lepas = halus((s - 8.66) / 0.24);
@@ -250,14 +231,23 @@ export class Panggung {
     r.dinding1.atur(gambar, bangkit, 1 - halus((s - 0.1) / 0.4));
     r.dinding2.atur(1, 1, halus((s - 8.7) / 0.25));
 
-    const lantai = lantaiTitik(s);
+    // Halaman depan, tirai, dan fasad tumbuh saat kamera turun.
+    const luar = halus((s - 0.2) / 0.25);
+    r.luar.visible = luar > 0;
+    r.luar.scale.y = Math.max(0.001, luar);
+    const utuh = halus((s - 0.15) / 0.4);
+    for (const [g, ada] of [[r.tinggi1, utuh], [r.tinggi2, 1 - lepas]] as const) { g.visible = ada > 0; g.scale.y = Math.max(0.001, ada); }
+    kendali.uCampur1.value = utuh;
+    kendali.uCampur2.value = lepas;
+    this.bayangTanah.value.set(1 - utuh, utuh * (1 - lepas), lepas);
     const interior = halus((s - 0.55) / 0.35) * (1 - halus((s - 8.3) / 0.4));
+    this.renderer.toneMappingExposure = this.terpanggang ? campur(1.0, 1.12, interior) : 1.15;
+    if (this.terpanggang) return;
     this.langit.intensity = campur(1.1, 1.9, interior);
     this.scene.environmentIntensity = campur(0.42, 0.62, interior);
-    const letak = lantai === 2 ? [[3.5, 3.5], [9, 10.8], [14.6, 4]] : [[4.4, 7], [12.6, 8.6], [14.5, 4]];
-    this.lampu.forEach((l, i) => { l.position.set(letak[i][0], (lantai === 2 ? TINGGI : 0) + 2.3, letak[i][1]); l.intensity = 5 * interior; });
-
-    const kunci = [gambar, bangkit, tumbuh, turun, lepas, halus((s - 0.1) / 0.4), halus((s - 8.7) / 0.25)].map(v => v.toFixed(3)).join();
+    const dua = lantaiTitik(s) === 2, letak = dua ? [[3.5, 3.5], [9, 10.8], [14.6, 4]] : [[4.4, 7], [12.6, 8.6], [14.5, 4]];
+    this.lampu.forEach((l, i) => { l.position.set(letak[i][0], (dua ? TINGGI : 0) + 2.3, letak[i][1]); l.intensity = 5 * interior; });
+    const kunci = [gambar, bangkit, tumbuh, turun, lepas, utuh].map(v => v.toFixed(3)).join();
     if (kunci !== this.susunan) { this.susunan = kunci; this.renderer.shadowMap.needsUpdate = true; }
   }
 

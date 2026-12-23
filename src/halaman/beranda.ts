@@ -42,7 +42,7 @@ function gambarPerjalanan(c: Cafe): string {
     + `<ol id="daftar-titik" class="daftar-titik">${TITIK.map((t, i) => `<li><a href="#titik-${i + 1}">${t.judul}</a></li>`).join('')}</ol></nav></div>`
     + '<div class="langkah">'
     + `<div class="pembuka" data-langkah="0"><h1>${esc(c.nama)}</h1><p class="penjelas">${esc(c.penjelas)}</p>${AKSI}`
-    + '<p class="konsep">Gambar konsep. Tempatnya belum ada. <button type="button" class="tombol-teks" data-ulang>Putar ulang pembuka</button></p></div>'
+    + '<p class="konsep">Gambar konsep. Tempatnya belum ada.<br><button type="button" class="tombol-teks" data-ulang>Putar ulang pembuka</button></p></div>'
     + `<section id="tur" aria-labelledby="judul-tur"><h2 id="judul-tur">Tur</h2><ol>${TITIK.map(gambarTitik).join('')}</ol></section>`
     + '</div></div>';
 }

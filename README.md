@@ -40,6 +40,24 @@ kutip di berkas yang disebut.
 Pemeriksaan ini tidak tahu apakah isinya benar (harga, alergen, ejaan nama), jadi lihat juga
 hasilnya di peramban.
 
+## Ruang 3D di beranda
+
+Ruang 3D dibuat langsung dari `src/data/denah.json`. Cahaya dan bayangannya dihitung lebih dulu di
+[Blender](https://www.blender.org) lalu disimpan di `public/ruang`, supaya tetap ringan di HP.
+
+Setelah mengubah meja, dinding, jendela, atau ruangan di `denah.json`:
+
+1. Jalankan `npm run cek`.
+2. Jalankan `npm run cahaya` (butuh Blender 5.3 dan Python dengan `numpy` dan `pillow`; sekitar 10 menit).
+   Kalau Blender dipasang di folder lain, isi alamat `blender.exe` di variabel `BLENDER`.
+3. Jalankan `npm test`. Tes ini juga memeriksa apakah jalur kamera menabrak dinding atau perabot.
+   Kalau gagal, setel ulang titik jalannya di `src/ruang/jalur.ts`.
+
+Selama langkah 2 belum dijalankan, ruang 3D tetap tampil dengan lampu biasa yang lebih sederhana dan lebih berat.
+
+Kalau perangkat tidak mendukung 3D, beranda menampilkan teks tur dan denah 2D. Untuk melihat versi itu,
+buka `http://localhost:5173/?3d=0`.
+
 ## Mengganti nama cafe
 
 Buka `src/data/cafe.json`.
