@@ -48,7 +48,7 @@ test('meja yang diklik atau ditekan di denah tidak menggeser denah', () => {
 test('jumlah hasil per lantai', () => {
   buka('?zona=hening');
   expect(document.querySelector('[data-lantai="1"]')!.textContent).toBe('Lantai 1 (6 meja)');
-  expect(document.querySelector('[data-lantai="2"]')!.textContent).toBe('Lantai 2 (28 meja)');
+  expect(document.querySelector('[data-lantai="2"]')!.textContent).toBe('Lantai 2 (12 meja)');
 });
 test('klik meja membuka kartu dan mengubah alamat', () => {
   buka(); klik('[data-meja="104"]');
@@ -91,7 +91,7 @@ test('tanpa filter tidak ada yang diredupkan dan jumlahnya semua meja', () => {
 });
 test('jumlah hasil dibacakan', () => {
   buka('?zona=hening');
-  expect(satu('[aria-live="polite"]').textContent).toBe('34 meja cocok: 6 di lantai 1, 28 di lantai 2.');
+  expect(satu('[aria-live="polite"]').textContent).toBe('18 meja cocok: 6 di lantai 1, 12 di lantai 2.');
 });
 test('Enter dan Spasi memilih meja, fokus tetap di meja itu', () => {
   buka();

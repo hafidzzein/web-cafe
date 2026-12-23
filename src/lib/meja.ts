@@ -1,4 +1,4 @@
-import type { Meja, Sisi, Zona } from '../data/tipe';
+import type { Kotak, Meja, Sisi, Zona } from '../data/tipe';
 
 export const NAMA_ZONA: Record<Zona, string> = {
   kerja: 'Kerja biasa',
@@ -48,6 +48,27 @@ export function posisiKursi(m: Meja): { x: number; y: number; sisi: Sisi }[] {
         y: sejajarX ? (sisi === 'atas' ? m.y - 0.33 : m.y + m.h + 0.33) : m.y + m.h * (i + 0.5) / jumlah,
       };
     }));
+}
+
+/** Letak sofa panjang di sepanjang satu sisi meja. */
+export function kotakSofa(m: Meja): Kotak | null {
+  const celah = 0.05, dalam = 0.6;
+  switch (m.sofa) {
+    case 'atas': return { x: m.x, y: m.y - celah - dalam, w: m.w, h: dalam };
+    case 'bawah': return { x: m.x, y: m.y + m.h + celah, w: m.w, h: dalam };
+    case 'kiri': return { x: m.x - celah - dalam, y: m.y, w: dalam, h: m.h };
+    case 'kanan': return { x: m.x + m.w + celah, y: m.y, w: dalam, h: m.h };
+    default: return null;
+  }
+}
+
+/** Jalur colokan bersama di tengah meja panjang. */
+export function jalurColokan(m: Meja): Kotak | null {
+  if (!m.sofa || m.colokan === 0) return null;
+  const tebal = 0.12, ujung = 0.25;
+  return m.w > m.h
+    ? { x: m.x + ujung, y: m.y + (m.h - tebal) / 2, w: m.w - 2 * ujung, h: tebal }
+    : { x: m.x + (m.w - tebal) / 2, y: m.y + ujung, w: tebal, h: m.h - 2 * ujung };
 }
 
 /** Titik colokan di permukaan meja. */

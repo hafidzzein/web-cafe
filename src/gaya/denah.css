@@ -21,6 +21,10 @@
 .denah .rak { fill: var(--kayu); stroke: var(--tulisan); stroke-width: .04; }
 
 .denah .kursi { fill: var(--kursi); }
+.denah .sofa { fill: #c08063; }
+.denah .sandaran { fill: #9c5c42; }
+.denah .bagi-sofa { stroke: #9c5c42; stroke-width: .025; }
+.denah .jalur-colokan { fill: var(--tulisan); }
 .denah .atas { fill: var(--kayu); }
 .denah .bilik { fill: var(--bilik); stroke: var(--tulisan); stroke-width: .1; }
 .denah .bukaan { fill: var(--panel); }

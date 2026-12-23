@@ -113,7 +113,7 @@ export const diDalam = (p: Titik, k: Kotak, tepi = 0) =>
 export function sidikDenah(d: Denah): string {
   const isi = JSON.stringify([d.taman, d.tangga,
     d.lantai.map(l => [l.w, l.h, l.area, l.dinding, l.jendela, l.bar, l.rak, l.pintuMasuk]),
-    d.meja.map(m => [m.id, m.lantai, m.zona, m.x, m.y, m.w, m.h, m.kursi, m.colokan > 0, m.pintu])]);
+    d.meja.map(m => [m.id, m.lantai, m.zona, m.x, m.y, m.w, m.h, m.kursi, m.sofa, m.colokan > 0, m.pintu])]);
   let h = 2166136261;
   for (let i = 0; i < isi.length; i++) h = Math.imul(h ^ isi.charCodeAt(i), 16777619);
   return (h >>> 0).toString(16);

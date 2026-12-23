@@ -1,6 +1,6 @@
 import type { Denah, Garis, Kotak, Label, Lantai, Meja, Sisi } from '../data/tipe';
 import { esc } from '../lib/html';
-import { jumlahKursi, NAMA_ZONA, posisiColokan, posisiKursi } from '../lib/meja';
+import { jalurColokan, jumlahKursi, kotakSofa, NAMA_ZONA, posisiColokan, posisiKursi } from '../lib/meja';
 
 export interface OpsiDenah { cocok?: Set<number>; terpilih?: number | null; bisaKlik?: boolean }
 
@@ -11,6 +11,7 @@ function kotak(k: Kotak, kelas: string, atribut = ''): string {
   return `<rect class="${kelas}" x="${n(k.x)}" y="${n(k.y)}" width="${n(k.w)}" height="${n(k.h)}"${atribut}/>`;
 }
 
+const bulatkan = n;
 function garis(g: Garis, kelas: string): string {
   return `<line class="${kelas}" x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}"/>`;
 }
@@ -19,8 +20,24 @@ const kursi = (x: number, y: number) => kotak({ x, y, w: 0.44, h: 0.44 }, 'kursi
 
 const colokan = (x: number, y: number) => `<circle class="colokan" cx="${n(x)}" cy="${n(y)}" r=".1"/>`;
 
-const semuaKursi = (m: Meja) => posisiKursi(m).map(k => kursi(k.x - 0.22, k.y - 0.22)).join('');
-const semuaColokan = (m: Meja) => posisiColokan(m).map(c => colokan(c.x, c.y)).join('');
+const jalur = (m: Meja) => { const j = jalurColokan(m); return j ? kotak(j, 'jalur-colokan', ' rx=".04"') : ''; };
+
+// Sofa: satu dudukan panjang, sandaran di sisi luar, garis pembagi antar orang.
+function sofa(m: Meja): string {
+  const s = kotakSofa(m);
+  if (!s) return '';
+  const datar = m.sofa === 'atas' || m.sofa === 'bawah', n = m.kursi[m.sofa!]!, t = 0.16;
+  const sandaran = datar ? { ...s, y: m.sofa === 'atas' ? s.y : s.y + s.h - t, h: t } : { ...s, x: m.sofa === 'kiri' ? s.x : s.x + s.w - t, w: t };
+  let isi = kotak(s, 'sofa', ' rx=".1"') + kotak(sandaran, 'sandaran', ' rx=".07"');
+  for (let i = 1; i < n; i++) {
+    const v = datar ? s.x + s.w * i / n : s.y + s.h * i / n;
+    isi += garis(datar ? { x1: bulatkan(v), y1: bulatkan(s.y), x2: bulatkan(v), y2: bulatkan(s.y + s.h) } : { x1: bulatkan(s.x), y1: bulatkan(v), x2: bulatkan(s.x + s.w), y2: bulatkan(v) }, 'bagi-sofa');
+  }
+  return isi;
+}
+
+const semuaKursi = (m: Meja) => sofa(m) + posisiKursi(m).filter(k => k.sisi !== m.sofa).map(k => kursi(k.x - 0.22, k.y - 0.22)).join('');
+const semuaColokan = (m: Meja) => jalur(m) + posisiColokan(m).map(c => colokan(c.x, c.y)).join('');
 
 const isiMeja = (m: Meja) => semuaKursi(m) + kotak(m, 'atas', ' rx=".06"') + semuaColokan(m);
 
@@ -40,7 +57,7 @@ function isiBilik(m: Meja): string {
 
 // Bingkai di sekitar meja dan kursinya, tampil saat fokus keyboard.
 function cincinFokus(m: Meja): string {
-  const tepi = (sisi: Sisi) => (m.zona !== 'bilik' && m.kursi[sisi] ? 0.55 : 0) + 0.08;
+  const tepi = (sisi: Sisi) => (m.zona !== 'bilik' && m.sofa === sisi ? 0.65 : m.kursi[sisi] ? 0.55 : 0) + 0.08;
   const x = m.x - tepi('kiri');
   const y = m.y - tepi('atas');
   return kotak({ x, y, w: m.x + m.w + tepi('kanan') - x, h: m.y + m.h + tepi('bawah') - y }, 'cincin', ' rx=".12"');

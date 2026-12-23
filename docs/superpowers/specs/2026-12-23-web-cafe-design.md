@@ -58,18 +58,20 @@ Dua lantai, 18 × 13 m per lantai, total 468 m². Acuan posisi dan ukuran: [sket
 
 | Lantai | Isi | Kursi |
 |---|---|---|
-| 1 | Kerja biasa | 23 |
+| 1 | Kerja biasa | 30 |
 | 1 | Ruang hening kecil, bisa dicapai tanpa tangga | 6 |
 | 1 | Ruang meeting | 6 |
 | 1 | Bilik telepon | 3 |
 | 1 | Bar, dapur terbuka, toilet, taman tengah | - |
-| 2 | Area hening, 6 di antaranya di tepi taman | 32 |
+| 2 | Area hening, 6 di antaranya di tepi taman | 44 |
 | 2 | Pojok baca | 4 |
 | 2 | Teras | 4 |
 | 2 | Bilik telepon | 2 |
 | 2 | Musala, toilet, bukaan taman | - |
 
-Total 80 kursi: 69 kursi umum, 6 kursi meeting, dan 5 bilik.
+Total 99 kursi: 88 kursi umum, 6 kursi meeting, dan 5 bilik.
+
+**Perubahan dari pemilik (23 Desember 2026):** meja kecil yang berdekatan digabung menjadi meja panjang bersama. Satu sisi memakai sofa setinggi kursi makan, sisi seberangnya kursi empuk putih berangka besi hitam. Kaki meja panjang berupa bingkai besi hitam dengan jeruji tegak (contoh foto dari pemilik), dan colokannya di jalur tengah meja. Untuk letak meja, `src/data/denah.json` menggantikan sketsa.
 
 **Aturan zona [usulan]:**
 - Hening dan pojok baca: tidak untuk meeting online.

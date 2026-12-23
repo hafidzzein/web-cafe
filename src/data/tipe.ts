@@ -6,6 +6,7 @@ export interface Garis { x1: number; y1: number; x2: number; y2: number }
 export interface Meja extends Kotak {
   id: number; lantai: 1 | 2; zona: Zona;
   kursi: Partial<Record<Sisi, number>>;
+  sofa?: Sisi;               // sisi yang memakai sofa panjang, sisanya kursi
   colokan: number; jenisKursi: string; cahaya: Cahaya;
   tepiTaman: boolean; contoh: boolean;
   pintu?: Sisi;              // hanya bilik

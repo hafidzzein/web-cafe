@@ -84,6 +84,7 @@ Buka `src/data/denah.json`, bagian `meja`. Satu baris adalah satu meja:
 | `x`, `y` | Jarak meja dari sisi kiri dan sisi atas denah, dalam meter. |
 | `w`, `h` | Lebar dan panjang meja, dalam meter. |
 | `kursi` | Jumlah kursi di sisi `atas`, `bawah`, `kiri`, `kanan`. |
+| `sofa` | Boleh dikosongkan. Sisi yang memakai sofa panjang, misalnya `"kanan"`. Meja bersofa punya jalur colokan di tengah. |
 | `colokan` | Jumlah colokan. `0` berarti tidak ada. |
 | `jenisKursi` | Teks bebas. |
 | `cahaya` | `terang`, `sedang`, atau `lampu`. |

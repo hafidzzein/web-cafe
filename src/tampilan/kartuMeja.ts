@@ -7,8 +7,8 @@ const NAMA_CAHAYA: Record<Cahaya, string> = { terang: 'Terang', sedang: 'Sedang'
 export function kartuMeja(m: Meja, cocok: boolean): string {
   const rincian: [string, string][] = [
     ['Zona', NAMA_ZONA[m.zona]],
-    ['Kursi', String(jumlahKursi(m))],
-    ['Colokan', m.colokan > 0 ? String(m.colokan) : 'Tidak ada'],
+    ['Kursi', String(jumlahKursi(m)) + (m.sofa ? ` (${m.kursi[m.sofa]} di sofa)` : '')],
+    ['Colokan', m.colokan > 0 ? String(m.colokan) + (m.sofa ? ', di tengah meja' : '') : 'Tidak ada'],
     ['Ukuran meja', ukuranMeja(m)],
     ['Jenis kursi', m.jenisKursi],
     ['Cahaya', NAMA_CAHAYA[m.cahaya]],

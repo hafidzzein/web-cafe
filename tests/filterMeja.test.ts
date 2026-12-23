@@ -5,15 +5,15 @@ import { ukuranMeja } from '../src/lib/meja';
 
 const id = (f: Filter) => denah.meja.filter(m => cocok(m, f)).map(m => m.id);
 test('jumlah orang memakai batas atas kelompok', () => {
-  expect(id([{ kunci: 'orang', nilai: '5-6' }])).toEqual([110, 116]);
-  expect(id([{ kunci: 'orang', nilai: '3-4' }])).toEqual([110, 116]);
-  expect(id([{ kunci: 'orang', nilai: '2' }])).toEqual([110, 116, 117, 118, 119, 217, 218, 231, 232, 233, 234]);
+  expect(id([{ kunci: 'orang', nilai: '5-6' }])).toEqual([110, 112, 113, 116, 203, 210, 213, 214]);
+  expect(id([{ kunci: 'orang', nilai: '3-4' }])).toEqual([110, 112, 113, 116, 203, 210, 213, 214]);
+  expect(id([{ kunci: 'orang', nilai: '2' }])).toEqual([110, 112, 113, 114, 115, 116, 203, 210, 211, 212, 213, 214, 215, 216, 217, 218]);
 });
 test('ruang meeting tidak ditawarkan untuk satu orang', () =>
   expect(id([{ kunci: 'orang', nilai: '1' }])).not.toContain(110));
 test('gabungan filter', () => {
   expect(id([{ kunci: 'zona', nilai: 'hening' }, { kunci: 'tanpatangga', nilai: '1' }])).toEqual([104,105,106,107,108,109]);
-  expect(id([{ kunci: 'taman', nilai: '1' }, { kunci: 'meeting', nilai: '1' }])).toEqual([117]);
+  expect(id([{ kunci: 'taman', nilai: '1' }, { kunci: 'meeting', nilai: '1' }])).toEqual([114]);
   expect(id([{ kunci: 'zona', nilai: 'teras' }, { kunci: 'colokan', nilai: '1' }])).toEqual([]);
 });
 test('memasang ulang memindah syarat ke akhir', () => {

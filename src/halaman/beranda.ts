@@ -14,7 +14,7 @@ const LANTAI_1: Titik[] = [
     judul: 'Bar dan dapur terbuka', isi: 'Makanan disiapkan di dapur yang bisa kamu lihat dari bar.',
     tambahan: '<p><a href="/menu/">Lihat menu</a></p>',
   },
-  { judul: 'Kerja biasa', isi: 'Ada meja sendiri, meja berdua, dan meja bersama untuk delapan orang. Setiap kursi di sini punya dua colokan.' },
+  { judul: 'Kerja biasa', isi: 'Meja panjang bersama: sofa di satu sisi, kursi empuk di seberangnya. Colokannya di tengah meja, dua untuk tiap orang.' },
   { judul: 'Taman', isi: 'Taman berkaca di tengah membawa cahaya ke dua lantai.' },
   { judul: 'Meeting dan bilik', isi: 'Satu ruang meeting untuk enam orang dan tiga bilik telepon di lantai 1.' },
   { judul: 'Tangga ke area hening', isi: 'Lantai 2 khusus untuk fokus. Ruang hening kecil juga ada di lantai 1.' },

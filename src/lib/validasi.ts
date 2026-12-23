@@ -1,12 +1,13 @@
 import type { Denah, Kotak, Meja, Sisi } from '../data/tipe';
-import { NAMA_ZONA } from './meja';
+import { kotakSofa, NAMA_ZONA } from './meja';
 
 const KURSI = 0.44;       // sisi kursi (m)
 const JARAK = 0.33;       // pusat kursi dari sisi meja (m)
 const TOLERANSI = 1e-6;   // benda yang bersentuhan tidak dianggap bertumpuk
 
 function kotakKursi(m: Meja): Kotak[] {
-  return (Object.entries(m.kursi) as [Sisi, number][]).flatMap(([sisi, n]) =>
+  const sofa = kotakSofa(m);
+  return (Object.entries(m.kursi) as [Sisi, number][]).flatMap(([sisi, n]) => sisi === m.sofa ? [sofa!] :
     Array.from({ length: n }, (_, i) => {
       const cx = sisi === 'kiri' ? m.x - JARAK
         : sisi === 'kanan' ? m.x + m.w + JARAK
@@ -162,6 +163,9 @@ export function periksaDenah(d: Denah): string[] {
     const salah = periksaBagian(m, ATURAN_MEJA, tempat);
     if (objek(m) && m.zona === 'bilik' && !SISI.includes(m.pintu as string)) {
       salah.push(`${tempat}: pintu harus salah satu dari ${SISI.join(', ')}`);
+    }
+    if (objek(m) && m.sofa !== undefined && !(objek(m.kursi) && (m.kursi as Record<string, number>)[m.sofa] > 0)) {
+      salah.push(`${tempat}: sofa harus sisi yang jumlah kursinya sudah diisi (${SISI.join(', ')})`);
     }
     // Meja yang isinya salah tidak ikut pemeriksaan letak.
     if (salah.length) pesan.push(...salah);

@@ -3,14 +3,14 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Denah, Kotak, Lantai, Meja, Sisi } from '../data/tipe';
-import { posisiColokan, posisiKursi } from '../lib/meja';
+import { jalurColokan, kotakSofa, posisiColokan, posisiKursi } from '../lib/meja';
 import { kendaliDinding, pabrikBahan, type KendaliDinding, type Panggang, type Tekstur } from './bahan';
 import { areaTeras, celahPintu, dindingBilik, lubangi, PLAFON, sidikDenah, sisaRentang, TEBAL, TEBAL_LANTAI, TINGGI, TINGGI_PINTU } from './bangunan';
 import { Atlas, letak, Pahat, type Bahan, type Catatan } from './pahat';
 
 const W = {
   dinding: '#e2e1da', dindingLuar: '#dcdcd4', lis: '#c9c7bd', kayu: '#c99f6a', kayuTua: '#80603f', rangka: '#2f3a3f',
-  kursi: '#41606f', kursiHening: '#5f7d8d', logam: '#a4adaf', gelap: '#23292c', keramik: '#ebe8df', tanah: '#4d4232',
+  logam: '#a4adaf', gelap: '#23292c', keramik: '#ebe8df', tanah: '#4d4232',
   bilik: '#a093b6', colokan: '#e6a817', plafon: '#e4e3dd', daun: ['#4f7a45', '#6a9458', '#83a868', '#3d6638'],
 };
 const LANTAI: Record<string, string> = {
@@ -21,21 +21,37 @@ const SATU = new Vector3(1, 1, 1);
 
 // ---------- Perabot. Semua menghadap +z, titik asal di lantai. ----------
 
-function kursiKerja(warna: string): Pahat {
-  const p = new Pahat();
-  for (let i = 0; i < 5; i++) {
-    p.tambah('logam', new BoxGeometry(0.035, 0.03, 0.25), W.gelap, letak(0, 0.05, 0, i * Math.PI * 0.4).multiply(letak(0, 0, 0.125)));
-    p.tambah('polos', new SphereGeometry(0.028, 6, 5), W.gelap, letak(Math.sin(i * Math.PI * 0.4) * 0.24, 0.028, Math.cos(i * Math.PI * 0.4) * 0.24));
-  }
-  p.tabung('logam', W.gelap, 0, 0.06, 0, 0.022, 0.03, 0.36, 8);
-  p.kotak('kain', warna, -0.22, 0.42, -0.2, 0.44, 0.07, 0.42, 0.03);
-  p.tambah('kain', new RoundedBoxGeometry(0.42, 0.44, 0.05, 1, 0.024), warna, new Matrix4().makeRotationX(-0.14).setPosition(0, 0.76, -0.235));
-  p.kotak('logam', W.gelap, -0.025, 0.42, -0.235, 0.05, 0.2, 0.025);
+/** Kursi empuk putih dengan rangka besi hitam: kaki dan lengannya satu bingkai di tiap sisi. */
+function kursiRangka(): Pahat {
+  const p = new Pahat(), t = 0.028, kain = '#e3e5e0';
   for (const s of [-1, 1]) {
-    p.kotak('logam', W.gelap, s * 0.235 - 0.012, 0.44, -0.04, 0.024, 0.2, 0.03);
-    p.kotak('polos', W.gelap, s * 0.235 - 0.025, 0.64, -0.13, 0.05, 0.025, 0.24, 0.01);
+    const x = s * 0.27 - t / 2;
+    p.kotak('logam', W.gelap, x, 0, -0.26, t, t, 0.5).kotak('logam', W.gelap, x, 0.62, -0.26, t, t, 0.5);
+    for (const z of [-0.26, 0.24 - t]) p.kotak('logam', W.gelap, x, t, z, t, 0.62 - t, t);
   }
+  for (const [y, z] of [[0.3, 0.17], [0.3, -0.22], [0.62, -0.26]]) p.kotak('logam', W.gelap, -0.27, y, z, 0.54, t, t);
+  p.kotak('kain', kain, -0.25, 0.33, -0.22, 0.5, 0.13, 0.46, 0.045);
+  p.tambah('kain', new RoundedBoxGeometry(0.5, 0.48, 0.12, 1, 0.045), kain, new Matrix4().makeRotationX(-0.13).setPosition(0, 0.68, -0.19));
   return p;
+}
+
+/** Kaki meja panjang: bingkai besi hitam di kedua ujung, diisi jeruji tegak. */
+function kakiJeruji(p: Pahat, m: Meja): void {
+  const g = 0.06, datar = m.w > m.h, panjang = Math.max(m.w, m.h), lebar = Math.min(m.w, m.h);
+  // a: sepanjang meja, b: melintang.
+  const taruh = (a: number, y: number, b: number, pa: number, t: number, pb: number, warna = W.rangka) =>
+    datar ? p.kotak('logam', warna, m.x + a, y, m.y + b, pa, t, pb) : p.kotak('logam', warna, m.x + b, y, m.y + a, pb, t, pa);
+  for (const a of [0.02, panjang - 0.02 - g]) {
+    for (const b of [0.02, lebar - 0.02 - g]) taruh(a, 0, b, g, 0.64, g);
+    taruh(a, 0.03, 0.02 + g, g, g, lebar - 0.04 - 2 * g);
+    const n = Math.round((lebar - 0.16) / 0.055);
+    for (let i = 1; i < n; i++) taruh(a + g / 2 - 0.006, 0.09, 0.08 + (lebar - 0.16) * i / n - 0.006, 0.012, 0.55, 0.012, W.logam);
+    taruh(a, 0.64, 0.02 + g, g, 0.06, lebar - 0.04 - 2 * g);
+  }
+  for (const b of [0.02, lebar - 0.02 - g]) {
+    taruh(0.02, 0.64, b, panjang - 0.04, 0.06, g);
+    if (panjang > 3.5) taruh(panjang / 2 - g / 2, 0, b, g, 0.64, g);
+  }
 }
 
 function kursiSantai(warna: string): Pahat {
@@ -44,6 +60,18 @@ function kursiSantai(warna: string): Pahat {
   p.kotak('kain', warna, -0.3, 0.2, -0.28, 0.6, 0.18, 0.56, 0.06);
   p.tambah('kain', new RoundedBoxGeometry(0.6, 0.5, 0.13, 1, 0.06), warna, new Matrix4().makeRotationX(-0.16).setPosition(0, 0.56, -0.26));
   for (const s of [-1, 1]) p.kotak('kain', warna, s * 0.29 - 0.05, 0.26, -0.26, 0.1, 0.26, 0.5, 0.045);
+  return p;
+}
+
+/** Sofa setinggi kursi makan: dudukan 46 cm dan sandaran tegak, supaya nyaman untuk laptop. */
+function sofaPanjang(panjang: number, orang: number, warna: string): Pahat {
+  const p = new Pahat(), a = -panjang / 2, bagi = panjang / orang;
+  p.kotak('kayu', W.kayuTua, a + 0.03, 0.07, -0.27, panjang - 0.06, 0.19, 0.5);
+  for (const x of [a + 0.08, -0.03, -a - 0.14]) for (const z of [-0.24, 0.15]) p.kotak('logam', W.gelap, x, 0, z, 0.06, 0.07, 0.06);
+  for (let i = 0; i < orang; i++) {
+    p.kotak('kain', warna, a + i * bagi + 0.004, 0.26, -0.18, bagi - 0.008, 0.2, 0.48, 0.045);
+    p.tambah('kain', new RoundedBoxGeometry(bagi - 0.008, 0.52, 0.12, 1, 0.045), warna, new Matrix4().makeRotationX(-0.09).setPosition(a + (i + 0.5) * bagi, 0.7, -0.22));
+  }
   return p;
 }
 
@@ -88,8 +116,10 @@ function lampuGantung(p: Pahat, x: number, z: number, atap: number): void {
 }
 
 function gambarMeja(p: Pahat, m: Meja): void {
-  const kursi = m.zona === 'baca' ? kursiSantai('#b4694c') : m.zona === 'teras' ? kursiTeras() : kursiKerja(m.zona === 'hening' ? W.kursiHening : W.kursi);
-  for (const k of posisiKursi(m)) p.tempel(kursi, letak(k.x, 0, k.y, HADAP[k.sisi]));
+  const kursi = m.zona === 'baca' ? kursiSantai('#b4694c') : m.zona === 'teras' ? kursiTeras() : kursiRangka();
+  const sofa = kotakSofa(m);
+  if (sofa) p.tempel(sofaPanjang(Math.max(sofa.w, sofa.h), m.kursi[m.sofa!]!, m.zona === 'hening' ? '#5b7f86' : '#b4694c'), letak(sofa.x + sofa.w / 2, 0, sofa.y + sofa.h / 2, HADAP[m.sofa!]));
+  for (const k of posisiKursi(m)) if (k.sisi !== m.sofa) p.tempel(kursi, letak(k.x, 0, k.y, HADAP[k.sisi]));
   if (m.zona === 'bilik') {
     p.kotak('kayu', W.kayu, m.x + 0.08, 0.71, m.y + 0.08, m.w - 0.16, 0.04, 0.52, 0.012);
     p.kotak('nyala', '#ffe9bd', m.x + 0.4, 1.75, m.y + 0.06, m.w - 0.8, 0.04, 0.03);
@@ -99,11 +129,15 @@ function gambarMeja(p: Pahat, m: Meja): void {
     p.tabung('logam', W.gelap, m.x + m.w / 2, 0, m.y + m.h / 2, 0.025, 0.16, 0.42, 14);
     p.tempel(buku('#5d7c8a'), letak(m.x + 0.2, 0.455, m.y + 0.28, 0.5)).tempel(cangkir(), letak(m.x + 0.44, 0.455, m.y + 0.36));
   } else {
-    p.kotak('kayu', W.kayu, m.x, 0.71, m.y, m.w, 0.04, m.h, 0.014);
-    const g = 0.045;
-    for (const x of [m.x + 0.05, m.x + m.w - 0.05 - g]) for (const y of [m.y + 0.05, m.y + m.h - 0.05 - g]) p.kotak('logam', W.rangka, x, 0, y, g, 0.71, g);
-    p.kotak('logam', W.rangka, m.x + 0.06, 0.65, m.y + 0.06, m.w - 0.12, 0.05, 0.03);
-    p.kotak('logam', W.rangka, m.x + 0.06, 0.65, m.y + m.h - 0.09, m.w - 0.12, 0.05, 0.03);
+    const bersama = Math.max(m.w, m.h) > 2.6;
+    p.kotak('kayu', W.kayu, m.x, bersama ? 0.7 : 0.71, m.y, m.w, bersama ? 0.05 : 0.04, m.h, bersama ? 0.006 : 0.014);
+    if (bersama) kakiJeruji(p, m);
+    else {
+      const g = 0.045;
+      for (const x of [m.x + 0.05, m.x + m.w - 0.05 - g]) for (const y of [m.y + 0.05, m.y + m.h - 0.05 - g]) p.kotak('logam', W.rangka, x, 0, y, g, 0.71, g);
+      p.kotak('logam', W.rangka, m.x + 0.06, 0.65, m.y + 0.06, m.w - 0.12, 0.05, 0.03);
+      p.kotak('logam', W.rangka, m.x + 0.06, 0.65, m.y + m.h - 0.09, m.w - 0.12, 0.05, 0.03);
+    }
     // Barang di meja: pola tetap dari nomor meja, jadi tidak berubah tiap dimuat.
     posisiKursi(m).forEach((k, i) => {
       const r = HADAP[k.sisi], x = k.x + Math.sin(r) * 0.6, y = k.y + Math.cos(r) * 0.6, pola = (m.id * 7 + i * 3) % 5;
@@ -115,8 +149,16 @@ function gambarMeja(p: Pahat, m: Meja): void {
       else if (pola === 1 && m.zona === 'kerja') p.tempel(piring(), samping(0.3));
     });
   }
-  const atas = 0.752;
-  for (const c of posisiColokan(m)) {
+  const jalur = jalurColokan(m), atas = jalur ? 0.782 : 0.752;
+  if (jalur) {
+    p.kotak('logam', W.rangka, jalur.x, 0.75, jalur.y, jalur.w, 0.03, jalur.h, 0.008);
+    // Satu titik untuk tiap orang di kedua sisi: dua colokan berdampingan.
+    const datar = jalur.w > jalur.h;
+    for (const c of posisiColokan(m)) for (const s of [-0.17, -0.06, 0.06, 0.17]) {
+      const x = c.x + (datar ? s : 0), y = c.y + (datar ? 0 : s);
+      p.tabung('polos', W.colokan, x, atas - 0.004, y, 0.043, 0.043, 0.008, 18).tabung('polos', W.gelap, x, atas, y, 0.029, 0.029, 0.006, 12);
+    }
+  } else for (const c of posisiColokan(m)) {
     p.tabung('polos', W.colokan, c.x, atas - 0.004, c.y, 0.05, 0.05, 0.008, 18);
     p.tabung('polos', W.gelap, c.x, atas, c.y, 0.034, 0.034, 0.007, 14);
   }
@@ -238,7 +280,7 @@ export interface Pot { lantai: 1 | 2; x: number; y: number; besar: number }
 export const POT: Pot[] = [
   { lantai: 1, x: 9.75, y: 12.55, besar: 1 }, { lantai: 1, x: 6.7, y: 12.55, besar: 0.85 }, { lantai: 1, x: 5.95, y: 4.15, besar: 0.7 },
   { lantai: 1, x: 17.6, y: 6.75, besar: 0.6 }, { lantai: 1, x: 0.4, y: 5.9, besar: 0.8 },
-  { lantai: 2, x: 0.45, y: 0.45 + 7.2 - 1.6, besar: 0.7 }, { lantai: 2, x: 12.75, y: 12.55, besar: 0.9 }, { lantai: 2, x: 11.75, y: 2.4, besar: 0.6 },
+  { lantai: 2, x: 1.7, y: 6.05, besar: 0.7 }, { lantai: 2, x: 12.75, y: 12.55, besar: 0.9 }, { lantai: 2, x: 11.75, y: 2.4, besar: 0.6 },
   { lantai: 2, x: 0.45, y: 9.1, besar: 0.9 }, { lantai: 2, x: 0.45, y: 12.5, besar: 1 }, { lantai: 2, x: 4.5, y: 12.5, besar: 0.8 },
 ];
 const POHON: [number, number, number][] = [[0.8, 0.85, 1], [2.75, 0.8, 0.9], [0.8, 2.95, 0.92], [2.75, 2.95, 1.05]];
@@ -429,7 +471,10 @@ function fasad(p: Pahat, l: Lantai): void {
 /** Panel peredam suara di dinding utara area hening. */
 function panelAkustik(p: Pahat, d: Denah, n: 1 | 2): void {
   const warna = ['#8fa5b3', '#a9b9c2', '#7d95a5'];
-  d.meja.filter(m => m.lantai === n && m.zona === 'hening' && m.y < 0.5).forEach((m, i) => p.kotak('kain', warna[i % 3], m.x - 0.05, 1.05, 0.002, m.w + 0.1, 1.15, 0.045, 0.015));
+  d.meja.filter(m => m.lantai === n && m.zona === 'hening' && m.y < 1).forEach((m, i) => {
+    const n = Math.max(1, Math.round(m.w / 1.4)), w = (m.w + 0.1) / n;
+    for (let k = 0; k < n; k++) p.kotak('kain', warna[(i + k) % 3], m.x - 0.05 + k * w + 0.01, 1.05, 0.002, w - 0.02, 1.15, 0.045, 0.015);
+  });
 }
 
 function gambarDinding(p: Pahat, x: number, y: number, z: number, w: number, h: number, warna: [string, string, string], arah: 1 | -1): void {
