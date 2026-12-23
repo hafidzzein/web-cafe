@@ -22,3 +22,40 @@
 #daftar-menu dl { padding: 0; }
 #daftar-menu dl div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .75rem; padding-block: .25rem; border-top: 1px solid var(--garis); }
 #daftar-menu dd { margin: 0; }
+
+/* Meja putar */
+body { container-type: inline-size; }
+/* Selebar halaman (tanpa scrollbar), keluar dari batas main. */
+.putar { --d: min(115cqw, 30rem, 70svh); --depan: 180deg; height: calc(100svh + (var(--n) - 1) * 45svh); margin: 1rem calc(50% - 50cqw) 0; }
+.putar-isi { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: center; gap: 1rem; min-height: 100svh; overflow: clip; }
+.putar.diam { height: auto; }
+.diam .putar-isi { position: static; min-height: 0; }
+
+/* Geser mendatar memutar meja; geser tegak tetap menggulir halaman. */
+.putar-panggung { position: relative; height: calc(var(--d) / 2 + .5rem); overflow: clip; touch-action: pan-y; user-select: none; }
+.meja { position: absolute; top: calc(var(--d) / -2); left: calc(50% - var(--d) / 2); width: var(--d); height: var(--d); background: var(--kayu); border: 2px solid var(--sekunder); border-radius: 50%; transform: rotate(calc(var(--depan) + var(--sudut, 0deg))); }
+/* Tiap piring diputar balik supaya gambarnya tetap tegak. */
+.piring { position: absolute; top: 36%; left: 36%; width: 28%; height: 28%; padding: 0; background: none; border: 0; border-radius: 50%; cursor: pointer; transform: rotate(var(--a)) translateY(calc(var(--d) * -.34)) rotate(calc(-1 * (var(--a) + var(--depan) + var(--sudut, 0deg)))); }
+.piring img { display: block; width: 100%; height: 100%; }
+
+.putar-samping { min-width: 0; padding-inline: clamp(1rem, 4vw, 2.5rem); }
+/* Tinggi tetap supaya tombol tidak bergeser saat teks berganti. */
+.putar-teks { min-height: 17rem; }
+.putar-teks p { margin-bottom: .5rem; }
+.putar-teks dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem 1rem; max-width: 24rem; padding: 0; }
+.putar-teks dt { color: var(--sekunder); font-size: .9rem; font-weight: 400; }
+.putar-teks dd { margin: 0; font-weight: 600; line-height: 1.3; }
+.putar-tombol { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem; }
+.putar-tombol button { min-width: 48px; min-height: 48px; background: var(--panel); border: 1px solid var(--sekunder); border-radius: 6px; color: var(--tulisan); font: inherit; font-size: 1.25rem; cursor: pointer; }
+.putar-tombol button:hover { border-color: var(--aksen); }
+.putar-tombol button:disabled { border-style: dashed; color: var(--sekunder); cursor: not-allowed; }
+.putar-tombol a { display: inline-flex; align-items: center; min-height: 44px; margin-left: .5rem; }
+
+/* Layar lebar: teks di kiri, meja terpotong di tepi kanan, piring depan di sisi kiri meja. */
+@media (min-width: 800px) {
+  .putar { --d: min(55cqw, 40rem, 80svh); --depan: 270deg; }
+  .putar-isi { flex-direction: row-reverse; align-items: center; justify-content: flex-start; gap: 2rem; }
+  .putar-panggung { flex: none; width: calc(var(--d) * .65); height: var(--d); }
+  .meja { top: 0; left: 0; }
+  .putar-samping { flex: 1; padding-left: max(2.5rem, calc(50cqw - 35rem)); }
+}

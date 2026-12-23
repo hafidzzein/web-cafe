@@ -56,7 +56,7 @@ test('kafein hanya di minuman, alergen kosong tidak disebut bebas', () => {
   expect(main.querySelector('#menu-kopi-hitam')!.textContent).toContain('Kafein');
   expect(main.querySelector('#menu-gado-gado')!.textContent).not.toContain('Kafein');
   expect(main.querySelector('#menu-kopi-hitam')!.textContent).toContain('Belum ada yang tercatat');
-  expect(main.querySelectorAll('.label-contoh').length).toBe(12);
+  expect(main.querySelectorAll('#daftar-menu .label-contoh').length).toBe(12);
 });
 
 test('tombol filter menyaring daftar dan bisa dilepas', () => {

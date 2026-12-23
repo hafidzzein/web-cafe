@@ -1,6 +1,7 @@
 import type { ItemMenu } from '../data/tipe';
 import { esc } from '../lib/html';
 import { bisaDisaring, saringMenu, tampilGizi, tampilHarga, type SaringMenu } from '../lib/menu';
+import { pasangMejaPutar } from '../tampilan/mejaPutar';
 
 const SARINGAN: [kunci: SaringMenu, teks: string][] = [
   ['protein', 'Tinggi protein'],
@@ -43,7 +44,7 @@ export function isiMenu(main: HTMLElement, m: ItemMenu[]): void {
     `<div data-jenis="${jenis}"><h3>${judul}</h3><ul>${m.filter(i => i.jenis === jenis).map(itemMenu).join('')}</ul></div>`,
   ).join('');
 
-  main.innerHTML = '<h1>Menu</h1>'
+  main.innerHTML = '<h1>Menu</h1><div id="meja-putar"></div>'
     + '<section id="daftar-menu" aria-labelledby="judul-daftar-menu"><h2 id="judul-daftar-menu">Daftar menu</h2>'
     + `<div class="pilihan" role="group" aria-label="Saring menu">${tombol}</div>${alasan}`
     + '<p class="jumlah" aria-live="polite"></p><div id="kosong"></div>'
@@ -78,5 +79,16 @@ export function isiMenu(main: HTMLElement, m: ItemMenu[]): void {
     }
   });
 
+  // Dikirim meja putar. Filter dilepas dulu supaya itemnya pasti tampak.
+  main.addEventListener('lihat-menu', e => {
+    dipasang.clear();
+    gambar();
+    const item = satu(`[id="menu-${(e as CustomEvent<string>).detail}"]`);
+    item.tabIndex = -1;
+    item.focus({ preventScroll: true });
+    item.scrollIntoView?.();
+  });
+
   gambar();
+  pasangMejaPutar(satu('#meja-putar'), m.filter(i => i.jenis === 'makanan'));
 }

@@ -6,5 +6,5 @@ export default defineConfig({
       input: ['index.html', 'meja/index.html', 'menu/index.html', 'info/index.html'],
     },
   },
-  test: { environment: 'jsdom' },
+  test: { environment: 'jsdom', setupFiles: ['tests/siapkan.ts'] },
 });
