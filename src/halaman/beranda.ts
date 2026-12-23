@@ -1,4 +1,4 @@
-import type { Cafe, Denah } from '../data/tipe';
+import type { Cafe, Denah, ItemMenu } from '../data/tipe';
 import { esc } from '../lib/html';
 import { denahSvg } from '../tampilan/denahSvg';
 
@@ -25,25 +25,32 @@ const LANTAI_2: Titik[] = [
 ];
 const PENUTUP: Titik = { judul: 'Cari tempat dudukmu', isi: 'Pilih meja sesuai jumlah orang dan cara kamu bekerja.', tambahan: AKSI };
 
-function daftarTitik(titik: Titik[], mulai: number, tingkat: 'h3' | 'h4'): string {
-  return `<ol start="${mulai}">`
-    + titik.map(t => `<li><${tingkat}>${t.judul}</${tingkat}><p>${t.isi}</p>${t.tambahan ?? ''}</li>`).join('')
-    + '</ol>';
+const TITIK = [...LANTAI_1, ...LANTAI_2, PENUTUP];
+
+function gambarTitik(t: Titik, i: number): string {
+  const nomor = i + 1;
+  const lantai = nomor === TITIK.length ? '' : `<p class="kartu-lantai">Lantai ${i < LANTAI_1.length ? 1 : 2}</p>`;
+  return `<li id="titik-${nomor}" data-langkah="${nomor}"><div class="kartu-titik">${lantai}<h3>${t.judul}</h3><p>${t.isi}</p>${t.tambahan ?? ''}</div></li>`;
 }
 
-function gambarTur(): string {
-  const lantai = (nomor: number, titik: Titik[], mulai: number) =>
-    `<div class="tur-lantai"><h3>Lantai ${nomor}</h3>${daftarTitik(titik, mulai, 'h4')}</div>`;
-  return '<section id="tur" aria-labelledby="judul-tur"><h2 id="judul-tur">Tur</h2>'
-    + lantai(1, LANTAI_1, 1)
-    + lantai(2, LANTAI_2, LANTAI_1.length + 1)
-    + `<div class="tur-lantai tur-penutup">${daftarTitik([PENUTUP], LANTAI_1.length + LANTAI_2.length + 1, 'h3')}</div>`
-    + '</section>';
+function gambarPerjalanan(c: Cafe): string {
+  return '<div class="perjalanan">'
+    + '<div class="panggung" tabindex="-1"><canvas aria-hidden="true"></canvas><div class="tanda-meja" role="group" aria-label="Meja yang terlihat"></div>'
+    + '<div id="kartu-3d" class="panel" tabindex="-1" role="region" aria-label="Detail meja" hidden></div>'
+    + '<button type="button" class="tombol tombol-panel" data-lewati>Lewati pembuka</button>'
+    + '<nav class="titik-tur" aria-label="Titik tur"><button type="button" class="buka-daftar" aria-expanded="false" aria-controls="daftar-titik">Daftar titik</button>'
+    + `<ol id="daftar-titik" class="daftar-titik">${TITIK.map((t, i) => `<li><a href="#titik-${i + 1}">${t.judul}</a></li>`).join('')}</ol></nav></div>`
+    + '<div class="langkah">'
+    + `<div class="pembuka" data-langkah="0"><h1>${esc(c.nama)}</h1><p class="penjelas">${esc(c.penjelas)}</p>${AKSI}`
+    + '<p class="konsep">Gambar konsep. Tempatnya belum ada. <button type="button" class="tombol-teks" data-ulang>Putar ulang pembuka</button></p></div>'
+    + `<section id="tur" aria-labelledby="judul-tur"><h2 id="judul-tur">Tur</h2><ol>${TITIK.map(gambarTitik).join('')}</ol></section>`
+    + '</div></div>';
 }
 
+/** Tampil hanya kalau ruang 3D tidak bisa dibuka. */
 function gambarDenah(d: Denah): string {
   const contoh = d.meja.some(m => m.contoh) ? ' <span class="label-contoh">Contoh</span>' : '';
-  return '<section aria-labelledby="judul-denah">'
+  return '<section class="denah-cadangan" aria-labelledby="judul-denah">'
     + `<h2 id="judul-denah">Denah konsep${contoh}</h2>`
     + '<p class="sekunder">Tempatnya belum ada. Letak meja dan ruang masih rencana.</p>'
     + d.lantai.map(l => `<div class="denah-lantai"><h3>Lantai ${l.nomor}</h3>`
@@ -52,8 +59,14 @@ function gambarDenah(d: Denah): string {
     + '</section>';
 }
 
-export function isiBeranda(main: HTMLElement, c: Cafe, d: Denah): void {
-  main.innerHTML = `<div class="pembuka"><h1>${esc(c.nama)}</h1><p class="penjelas">${esc(c.penjelas)}</p>${AKSI}</div>`
-    + gambarDenah(d)
-    + gambarTur();
+function gambarMenu(menu: ItemMenu[]): string {
+  const pilihan = menu.filter(m => m.jenis === 'makanan').slice(0, 6);
+  const contoh = pilihan.some(m => m.contoh) ? ' <span class="label-contoh">Contoh</span>' : '';
+  return '<section class="pita-menu" aria-labelledby="judul-menu"><div class="dalam">'
+    + `<div class="pita-kepala"><h2 id="judul-menu">Makanan${contoh}</h2><a class="tombol" href="/menu/">Lihat semua menu</a></div>`
+    + `<ul>${pilihan.map(m => `<li><img src="${esc(m.gambar)}" alt="" width="400" height="400" loading="lazy"><span>${esc(m.nama)}</span></li>`).join('')}</ul></div></section>`;
+}
+
+export function isiBeranda(main: HTMLElement, c: Cafe, d: Denah, menu: ItemMenu[]): void {
+  main.innerHTML = gambarPerjalanan(c) + gambarDenah(d) + gambarMenu(menu);
 }

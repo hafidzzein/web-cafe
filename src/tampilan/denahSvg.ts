@@ -1,6 +1,6 @@
 import type { Denah, Garis, Kotak, Label, Lantai, Meja, Sisi } from '../data/tipe';
 import { esc } from '../lib/html';
-import { jumlahKursi, NAMA_ZONA } from '../lib/meja';
+import { jumlahKursi, NAMA_ZONA, posisiColokan, posisiKursi } from '../lib/meja';
 
 export interface OpsiDenah { cocok?: Set<number>; terpilih?: number | null; bisaKlik?: boolean }
 
@@ -19,31 +19,10 @@ const kursi = (x: number, y: number) => kotak({ x, y, w: 0.44, h: 0.44 }, 'kursi
 
 const colokan = (x: number, y: number) => `<circle class="colokan" cx="${n(x)}" cy="${n(y)}" r=".1"/>`;
 
-function kursiSekeliling(m: Meja): string {
-  let isi = '';
-  for (const [sisi, jumlah] of Object.entries(m.kursi) as [Sisi, number][]) {
-    for (let i = 0; i < jumlah; i++) {
-      const sejajarX = sisi === 'atas' || sisi === 'bawah';
-      const cx = sejajarX ? m.x + m.w * (i + 0.5) / jumlah : sisi === 'kiri' ? m.x - 0.33 : m.x + m.w + 0.33;
-      const cy = sejajarX ? (sisi === 'atas' ? m.y - 0.33 : m.y + m.h + 0.33) : m.y + m.h * (i + 0.5) / jumlah;
-      isi += kursi(cx - 0.22, cy - 0.22);
-    }
-  }
-  return isi;
-}
+const semuaKursi = (m: Meja) => posisiKursi(m).map(k => kursi(k.x - 0.22, k.y - 0.22)).join('');
+const semuaColokan = (m: Meja) => posisiColokan(m).map(c => colokan(c.x, c.y)).join('');
 
-function isiMeja(m: Meja): string {
-  let isi = kursiSekeliling(m) + kotak(m, 'atas', ' rx=".06"');
-  if (m.colokan > 0) {
-    const mendatar = m.w > m.h;
-    const posisi = Math.max(...Object.values(m.kursi));
-    for (let i = 0; i < posisi; i++) {
-      const bagian = (i + 0.5) / posisi;
-      isi += colokan(m.x + m.w * (mendatar ? bagian : 0.5), m.y + m.h * (mendatar ? 0.5 : bagian));
-    }
-  }
-  return isi;
-}
+const isiMeja = (m: Meja) => semuaKursi(m) + kotak(m, 'atas', ' rx=".06"') + semuaColokan(m);
 
 function bukaanPintu({ x, y, w, h }: Kotak, sisi: Sisi): Kotak {
   if (sisi === 'atas' || sisi === 'bawah') return { x: x + w / 2 - 0.4, y: (sisi === 'atas' ? y : y + h) - 0.07, w: 0.8, h: 0.14 };
@@ -54,9 +33,9 @@ function bukaanPintu({ x, y, w, h }: Kotak, sisi: Sisi): Kotak {
 function isiBilik(m: Meja): string {
   return kotak(m, 'bilik')
     + kotak({ x: m.x + 0.15, y: m.y + 0.15, w: m.w - 0.3, h: 0.45 }, 'atas')
-    + kursi(m.x + m.w / 2 - 0.22, m.y + 0.75)
+    + semuaKursi(m)
     + (m.pintu ? kotak(bukaanPintu(m, m.pintu), 'bukaan') : '')
-    + (m.colokan > 0 ? colokan(m.x + m.w / 2, m.y + 0.37) : '');
+    + semuaColokan(m);
 }
 
 // Bingkai di sekitar meja dan kursinya, tampil saat fokus keyboard.

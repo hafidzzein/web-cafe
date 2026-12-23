@@ -109,7 +109,9 @@ export function isiMeja(main: HTMLElement, d: Denah): void {
       .join('');
 
     const terpilih = d.meja.find(m => m.id === k.meja);
-    kartu.innerHTML = terpilih ? kartuMeja(terpilih, cocok(terpilih, k.filter)) : PETUNJUK;
+    kartu.innerHTML = terpilih
+      ? kartuMeja(terpilih, cocok(terpilih, k.filter)) + `<p><a class="tombol" href="/?meja=${terpilih.id}">Lihat di 3D</a></p>`
+      : PETUNJUK;
 
     if (fokus) satu<HTMLElement | SVGElement>(fokus)?.focus({ preventScroll: true });
   }

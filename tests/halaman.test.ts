@@ -1,12 +1,12 @@
 import { beforeEach, expect, test } from 'vitest';
-import { cafe, denah } from '../src/data';
+import { cafe, denah, menu } from '../src/data';
 import { isiBeranda } from '../src/halaman/beranda';
 import { isiInfo } from '../src/halaman/info';
 import { pasangKerangka } from '../src/tampilan/kerangka';
 
 beforeEach(() => { document.body.innerHTML = ''; });
 
-const beranda = () => isiBeranda(pasangKerangka('beranda', cafe), cafe, denah);
+const beranda = () => isiBeranda(pasangKerangka('beranda', cafe), cafe, denah, menu);
 
 test('judul beranda hanya nama cafe', () => {
   beranda();
