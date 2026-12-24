@@ -96,4 +96,10 @@ dt { font-weight: 700; }
 dd { margin: 0 0 .75rem; }
 dd:last-child { margin-bottom: 0; }
 section h3 + p { margin-bottom: 1.5rem; }
-@media (max-width: 480px) { .kepala nav { column-gap: .9rem; } .kepala nav .merek { margin-right: 0; } }
+/* HP: navigasi satu baris. Status tetap tertulis di halaman Info dan Menu. */
+@media (max-width: 520px) {
+  .kepala .status { display: none; }
+  .kepala nav { flex-wrap: nowrap; justify-content: space-between; column-gap: .5rem; width: 100%; }
+  .kepala nav a { font-size: clamp(.9rem, 4.2vw, 1.0625rem); white-space: nowrap; }
+  .kepala nav .merek { margin-right: 0; font-size: clamp(1.25rem, 6.4vw, 1.6rem); }
+}

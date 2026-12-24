@@ -81,7 +81,10 @@ figure img { display: block; width: 100%; height: auto; object-fit: cover; borde
 .kaki nav { display: flex; flex-wrap: wrap; column-gap: 1.5rem; }
 .kaki nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--tulisan); }
 
+/* Tombol menempel, hanya di HP dan tablet */
+.pintasan { display: none; }
 @media (max-width: 799px) {
+  .pintasan:not([hidden]) { display: inline-flex; position: fixed; z-index: 3; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); translate: -50%; box-shadow: 0 6px 20px var(--bayang); }
   .sampul { min-height: calc(100svh - 7.5rem); padding-block: 9.5rem; }
   .melayang { width: 6.5rem; }
   .melayang:nth-of-type(1) { top: 1.75rem; left: 6%; }
@@ -230,3 +233,6 @@ figure img { display: block; width: 100%; height: auto; object-fit: cover; borde
   .kartu-menu > img { box-shadow: 0 0 0 5px var(--garis); }
   .putar-panggung::before { display: none; }
 }
+
+/* Ruang untuk tombol yang menempel, supaya tautan terakhir tidak tertutup */
+@media (max-width: 799px) { body .kaki { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); } }

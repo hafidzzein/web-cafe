@@ -9,5 +9,5 @@ for (const n of ['titik', 'benda']) {
   rmSync(`${K}/ruang/${n}.dat`);
 }
 const h = `${K}/index.html`;
-writeFileSync(h, readFileSync(h, 'utf8').replace('<title>Beranda</title>', '<title>Janji Manis</title>\n    <meta name="claude:search" content="Situs konsep cafe dua lantai untuk nugas dan kerja. Pengunjung mengikuti tur 3D, mencari meja di denah, dan melihat menu makanan dan minuman. Bagian dalamnya kayu terang dengan taman kaca di tengah.">'));
+writeFileSync(h, readFileSync(h, 'utf8').replace('</title>', '</title>\n    <meta name="claude:search" content="Situs konsep cafe dua lantai untuk nugas dan kerja. Pengunjung mengikuti tur 3D, mencari meja di denah, dan melihat menu makanan dan minuman. Bagian dalamnya kayu terang dengan taman kaca di tengah.">'));
 console.log(`Selesai: ${K}`);

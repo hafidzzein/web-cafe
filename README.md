@@ -77,6 +77,10 @@ Buka `src/data/cafe.json`.
 | `jam`, `alamat`, `kontak` | Ganti `null` dengan teks dalam tanda kutip, misalnya `"08.00 sampai 22.00"`. |
 | `media` | Daftar media sosial, misalnya `[{"nama": "Instagram", "url": "https://instagram.com/namaakun"}]`. |
 
+Ikon tab ada di `public/ikon.svg` dan `public/ikon-180.png`, gambar pratinjau link (yang muncul saat link
+dibagikan di WhatsApp) di `public/pratinjau.jpg`, 1200 x 630 piksel. Nama cafe tertulis di gambar pratinjau, jadi
+ganti gambarnya kalau namanya berubah. Kalau alamat web berubah, ganti `SITUS` di `vite.config.ts`.
+
 Selama isinya `null`, halaman Info menampilkan "Diumumkan menjelang buka".
 
 ## Mengganti meja
