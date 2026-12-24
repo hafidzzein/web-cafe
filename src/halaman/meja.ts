@@ -42,7 +42,7 @@ function kerangkaHalaman(contoh: string): string {
     + `<section class="area-denah" aria-labelledby="judul-denah"><h2 id="judul-denah">Denah konsep${contoh}</h2>`
     + `<div class="lantai-pilih" role="group" aria-label="Lantai">${LANTAI.map(n => `<button type="button" data-lantai="${n}"></button>`).join('')}</div>`
     + '<p class="jumlah" aria-live="polite"></p><div id="kosong"></div>'
-    + '<div class="denah-lantai"><div class="bingkai-denah" tabindex="0" role="region"></div>'
+    + '<div class="denah-lantai"><button type="button" id="perbesar">Perbesar denah</button><div class="bingkai-denah" tabindex="0" role="region"></div>'
     + '<p class="petunjuk-geser">Geser untuk melihat seluruh denah</p></div></section>'
     + '<div id="kartu" class="panel"></div>'
     + `<section class="area-daftar" aria-labelledby="judul-daftar"><h2 id="judul-daftar">Daftar meja${contoh}</h2><div id="daftar"></div></section>`
@@ -56,6 +56,14 @@ export function isiMeja(main: HTMLElement, d: Denah): void {
   const bingkai = satu('.bingkai-denah')!;
   const jumlah = satu('.jumlah')!;
   const kartu = satu('#kartu')!;
+
+  // Digeser supaya meja terpilih ada di tengah bingkai.
+  function tengahkanMeja(): void {
+    const dituju = bingkai.querySelector(`[data-meja="${k.meja}"]`);
+    if (!dituju) return;
+    const a = dituju.getBoundingClientRect(), b = bingkai.getBoundingClientRect();
+    bingkai.scrollLeft += a.left + a.width / 2 - (b.left + b.width / 2);
+  }
 
   // Hanya bagian yang isinya berubah yang diganti. Tombol filter dan lantai tidak pernah diganti.
   // tengahkan: meja dipilih di luar denah (daftar atau alamat), jadi bisa berada di luar bingkai.
@@ -99,11 +107,7 @@ export function isiMeja(main: HTMLElement, d: Denah): void {
     cincin.setAttribute('class', 'cincin-atas');
     bingkai.querySelector('svg')!.append(cincin);
     bingkai.scrollLeft = geser;
-    const dituju = tengahkan && bingkai.querySelector(`[data-meja="${k.meja}"]`);
-    if (dituju) {
-      const a = dituju.getBoundingClientRect(), b = bingkai.getBoundingClientRect();
-      bingkai.scrollLeft += a.left + a.width / 2 - (b.left + b.width / 2);
-    }
+    if (tengahkan) tengahkanMeja();
 
     satu('#daftar')!.innerHTML = LANTAI.filter(n => diLantai(n).length)
       .map(n => `<h3>Lantai ${n}</h3><ul>${diLantai(n).map(m => itemDaftar(m, m.id === k.meja)).join('')}</ul>`)
@@ -143,6 +147,10 @@ export function isiMeja(main: HTMLElement, d: Denah): void {
       const n = lantai === '2' ? 2 : 1;
       // Meja terpilih selalu ada di lantai yang tampil, jadi alamat tidak bertentangan.
       if (n !== k.lantai) ubah({ lantai: n, meja: null });
+    } else if (t.id === 'perbesar') {
+      const besar = t.parentElement!.classList.toggle('diperbesar');
+      t.textContent = besar ? 'Kecilkan denah' : 'Perbesar denah';
+      if (besar) tengahkanMeja();
     } else if (t.id === 'lepas-terakhir') {
       const dilepas = k.filter.at(-1)!;
       ubah({ filter: lepas(k.filter, dilepas.kunci) });

@@ -45,6 +45,19 @@ test('meja yang diklik atau ditekan di denah tidak menggeser denah', () => {
   tekan('[data-meja="114"]', 'Enter');
   expect(satu('.bingkai-denah').scrollLeft).toBe(200);
 });
+test('denah bisa diperbesar ke meja terpilih lalu dikecilkan lagi', () => {
+  tiruTataLetak();
+  buka();
+  klik('[data-meja="115"]');
+  expect(satu('.denah-lantai').classList.contains('diperbesar')).toBe(false);
+  klik('#perbesar');
+  expect(satu('.denah-lantai').classList.contains('diperbesar')).toBe(true);
+  expect(satu('#perbesar').textContent).toBe('Kecilkan denah');
+  expect(satu('.bingkai-denah').scrollLeft).toBe(TENGAH);
+  klik('#perbesar');
+  expect(satu('.denah-lantai').classList.contains('diperbesar')).toBe(false);
+  expect(satu('#perbesar').textContent).toBe('Perbesar denah');
+});
 test('jumlah hasil per lantai', () => {
   buka('?zona=hening');
   expect(document.querySelector('[data-lantai="1"]')!.textContent).toBe('Lantai 1 (6 meja)');
