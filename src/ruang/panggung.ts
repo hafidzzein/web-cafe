@@ -243,9 +243,8 @@ export class Panggung {
     r.lantai2.position.y = TINGGI + (1 - turun) * 17;
     r.atap.visible = s > 0.12 && lepas < 1;
     r.atap.position.y = TINGGI + (1 - halus((s - 0.18) / 0.44)) * 22 + lepas * 20;
-    const dalam = halus((d - 0.9) / 0.8);
+    // Lantai satu kelompok dengan perabot, jadi tidak boleh disembunyikan: tanpa lantai yang terlihat bidang alas yang hitam.
     r.perabot1.scale.y = Math.max(0.004, bangkit);
-    r.perabot1.visible = p >= 1 || dalam > 0;
     r.taman.forEach((g, i) => { g.scale.setScalar(p < 1 ? Math.max(0.001, halus(tumbuh * 1.5 - i * 0.1)) : 1); g.visible = tumbuh > 0; });
     // Rumpun semak berpangkal di lantai, bukan di titik asal, jadi cukup diregangkan ke atas.
     r.taman[0].scale.set(1, Math.max(0.001, tumbuh), 1);
@@ -298,6 +297,8 @@ export class Panggung {
     }
     this.kamera.position.copy(mata);
     this.kamera.fov = fov;
+    // Selama pembuka perabot masih gepeng dan sisi-sisinya berimpit; bidang dekat yang lebih jauh menambah ketelitian kedalaman.
+    this.kamera.near = p < 1 ? 1 : 0.06;
     // Ruang digeser menjauh dari teks: ke kanan di laptop, ke atas atau bawah di HP.
     const h = this.kanvas.clientHeight, laptop = lebar >= 900;
     const awal = 1 - halus((this.s - 0.35) / 0.4), masuk = p < 1 ? halus((p * LAMA_PEMBUKA - 2) / 3) : 1;
