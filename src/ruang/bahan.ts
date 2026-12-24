@@ -1,9 +1,10 @@
 import { alamat } from '../lib/alamat';
-import { DataTexture, DoubleSide, FrontSide, LinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2, type Material, type Texture } from 'three';
+import { DataTexture, DoubleSide, FrontSide, LinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Vector2, type Material, type Texture } from 'three';
 import { ambilBiner } from './biner';
 import { buatMuatan, type Pantau } from '../lib/muatan';
 import { PLAFON } from './bangunan';
 import type { Benda } from './model';
+import { cobaLagi, muatGambar } from './muat';
 import type { Bahan, Suasana } from './pahat';
 
 type Nama = 'kayu' | 'kayu_n' | 'kayu_r' | 'lantai' | 'lantai_n' | 'lantai_r' | 'kulit' | 'kulit_n' | 'kulit_r' | 'kain' | 'kain_n' | 'plester' | 'plester_n' | 'paving' | 'paving_n' | 'batu' | 'ubin' | 'ubin_n' | 'daun' | 'pepaga' | 'pepaga_n';
@@ -15,21 +16,19 @@ const UKURAN: Record<Nama, number> = {
   kain: 0.3, kain_n: 0.3, plester: 2, plester_n: 2, paving: 1.8, paving_n: 1.8, batu: 1.4, ubin: 1, ubin_n: 1, daun: 1, pepaga: 0.45, pepaga_n: 0.45,
 };
 
-/** Di layar HP tonjolan halus permukaan nyaris tidak terlihat, jadi petanya tidak perlu diunduh. */
-const layarKecil = () => matchMedia('(pointer: coarse) and (max-width: 767px)').matches;
 function petaDatar(): Texture {
   const t = new DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1);
   t.needsUpdate = true;
   return t;
 }
 
-export async function muatTekstur(pantau: Pantau = buatMuatan()): Promise<Tekstur> {
-  const muat = new TextureLoader(), ringan = layarKecil();
+/** Versi hemat tidak mengunduh peta tonjolan halus, yang nyaris tidak terlihat di layar kecil, dan mengecilkan gambar bahan. */
+export async function muatTekstur(pantau: Pantau = buatMuatan(), ringan = false): Promise<Tekstur> {
   const isi = await Promise.all((Object.keys(UKURAN) as Nama[]).map(async nama => {
-    const t = ringan && nama.endsWith('_n') ? petaDatar() : await pantau(muat.loadAsync(alamat(`/ruang/${nama}.webp`)), 65);
+    const t = ringan && nama.endsWith('_n') ? petaDatar() : await pantau(muatGambar(alamat(`/ruang/${nama}.webp`), ringan ? 512 : undefined), 65);
     t.wrapS = t.wrapT = RepeatWrapping;
     t.repeat.set(1 / UKURAN[nama], 1 / UKURAN[nama]);
-    t.anisotropy = 8;
+    t.anisotropy = ringan ? 2 : 8;
     if (!/_[nr]$/.test(nama)) t.colorSpace = SRGBColorSpace;
     return [nama, t] as const;
   }));
@@ -46,14 +45,13 @@ function susunTitik(isi: ArrayBuffer): Uint8Array {
   return b;
 }
 
-export async function muatPanggang(pantau: Pantau = buatMuatan()): Promise<Panggang> {
-  const ambil = async (nama: string) => {
+export async function muatPanggang(pantau: Pantau = buatMuatan(), ringan = false): Promise<Panggang> {
+  const ambil = (nama: string) => cobaLagi(async () => {
     const r = await fetch(alamat(`/ruang/${nama}`));
     if (!r.ok) throw new Error(`${nama}: ${r.status}`);
     return r;
-  };
-  const muat = new TextureLoader();
-  const peta = async (nama: string) => { const t = await pantau(muat.loadAsync(alamat(`/ruang/${nama}.webp`)), 150); t.generateMipmaps = false; t.minFilter = LinearFilter; return t; };
+  });
+  const peta = async (nama: string) => { const t = await pantau(muatGambar(alamat(`/ruang/${nama}.webp`), ringan ? 1024 : undefined), 150); t.generateMipmaps = false; t.minFilter = LinearFilter; return t; };
   const [info, titik, petaA, petaB, petaB2, petaC, tanah] = await Promise.all([
     ambil('cahaya.json').then(r => r.json() as Promise<{ sidik: string; rentang: number; titik: number[] }>),
     pantau(ambilBiner('titik.dat'), 1160).then(susunTitik),

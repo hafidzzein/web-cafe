@@ -1,3 +1,4 @@
+import { cobaLagi, ukuranMuat } from '../src/ruang/muat';
 import { expect, test, vi } from 'vitest';
 import { buatMuatan } from '../src/lib/muatan';
 import { pasangLayarMuat } from '../src/tampilan/layarMuat';
@@ -26,4 +27,14 @@ test('persen naik pelan-pelan, menunggu ruang dirakit, lalu melepas kunci gulir'
   layar.tutup();
   expect(document.documentElement.classList.contains('memuat')).toBe(false);
   vi.useRealTimers();
+});
+
+test('berkas yang gagal dicoba lagi, lalu menyerah', async () => {
+  let n = 0;
+  expect(await cobaLagi(async () => { if (++n < 3) throw new Error('putus'); return n; }, 3, 0)).toBe(3);
+  await expect(cobaLagi(async () => { throw new Error('putus'); }, 2, 0)).rejects.toThrow('putus');
+});
+test('gambar dikecilkan tanpa mengubah bentuknya', () => {
+  expect(ukuranMuat(2048, 1024, 1024)).toEqual([1024, 512]);
+  expect(ukuranMuat(512, 512, 1024)).toEqual([512, 512]);
 });

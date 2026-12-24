@@ -5,7 +5,8 @@ export interface Perangkat {
   memori?: number;         // GB
   inti?: number;           // jumlah inti prosesor
   grafis?: string;         // nama kartu grafis
-  pernahLambat?: boolean;  // ruang 3D pernah tersendat di perangkat ini
+  pernahTersendat?: boolean; // ruang 3D penuh pernah tersendat di perangkat ini
+  pernahLambat?: boolean;  // versi hematnya pun pernah tersendat
 }
 
 // Digambar prosesor, atau kartu grafis lama di HP dan laptop.
@@ -20,16 +21,28 @@ export function lemah(p: Perangkat): boolean {
     || GRAFIS_LEMAH.test(p.grafis ?? '');
 }
 
-const KUNCI = 'perangkat-lambat';
-export function ingatLambat(): void { try { localStorage.setItem(KUNCI, '1'); } catch { /* penyimpanan diblokir */ } }
+/** Ruang 3D versi hemat: semua HP dan tablet, laptop yang pernah tersendat, serta laptop lemah yang tetap memilih 3D. */
+export const perluHemat = (p: Perangkat, layarSentuh: boolean): boolean => layarSentuh || !!p.pernahTersendat || lemah(p);
 
-export function bacaPerangkat(grafis?: string): Perangkat {
+const KUNCI = 'perangkat-lambat';
+/** Tersendat sekali bisa karena laptop sedang sibuk, jadi catatannya tidak berlaku selamanya. */
+const BERLAKU = 30 * 24 * 3600 * 1000;
+export function ingatLambat(hemat: boolean, kini = Date.now()): void {
+  try { localStorage.setItem(KUNCI, JSON.stringify({ hemat, kini })); } catch { /* penyimpanan diblokir */ }
+}
+function bacaLambat(kini: number): Pick<Perangkat, 'pernahTersendat' | 'pernahLambat'> {
+  try {
+    const c = JSON.parse(localStorage.getItem(KUNCI) ?? 'null') as { hemat?: boolean; kini?: number } | null;
+    if (c?.kini && kini - c.kini < BERLAKU) return c.hemat ? { pernahLambat: true } : { pernahTersendat: true };
+  } catch { /* penyimpanan diblokir atau isinya rusak */ }
+  return {};
+}
+
+export function bacaPerangkat(grafis?: string, kini = Date.now()): Perangkat {
   const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
-  let pernahLambat = false;
-  try { pernahLambat = localStorage.getItem(KUNCI) === '1'; } catch { /* penyimpanan diblokir */ }
   return {
     hematData: n.connection?.saveData, jaringan: n.connection?.effectiveType,
-    memori: n.deviceMemory, inti: n.hardwareConcurrency, grafis, pernahLambat,
+    memori: n.deviceMemory, inti: n.hardwareConcurrency, grafis, ...bacaLambat(kini),
   };
 }
 

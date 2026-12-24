@@ -33,7 +33,7 @@ export function posisiTur(tengah: number[], y: number): number {
 }
 
 /** Menyalakan ruang 3D di beranda. Kalau gagal, halaman kembali ke denah 2D dan teks. */
-export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
+export async function nyalakanTur(main: HTMLElement, d: Denah, hemat = false): Promise<void> {
   const satu = <T extends HTMLElement = HTMLElement>(s: string) => main.querySelector<T>(s)!;
   const akar = document.documentElement, perjalanan = satu('.perjalanan'), wadah = satu('.panggung'), kanvas = satu<HTMLCanvasElement>('.panggung canvas');
   const langkah = [...main.querySelectorAll<HTMLElement>('[data-langkah]')];
@@ -63,16 +63,16 @@ export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
   try {
     const [a, b] = await Promise.all([import('../ruang/panggung'), import('../ruang/jalur')]);
     titikTerdekat = b.titikTerdekat;
-    panggung = await a.Panggung.buat(kanvas, d, { onTanda: pasangTanda, onLabel: pasangLabel, onGagal: matikan, onLambat: tawarkanRingan, tepiTeks }, muat.maju);
+    panggung = await a.Panggung.buat(kanvas, d, { onTanda: pasangTanda, onLabel: pasangLabel, onGagal: matikan, onLambat: tawarkanRingan, tepiTeks, hemat }, muat.maju);
   } catch (e) {
     console.warn('Ruang 3D tidak bisa dibuka, memakai denah 2D.', e);
     matikan();
     return;
   }
 
-  /** Gambar tetap tersendat walau mutunya sudah diturunkan: kunjungan berikutnya langsung versi ringan. */
+  /** Gambar tetap tersendat walau mutunya sudah diturunkan: kunjungan berikutnya memakai 3D hemat, atau versi ringan kalau ini sudah yang hemat. */
   function tawarkanRingan(): void {
-    ingatLambat();
+    ingatLambat(hemat);
     const p = document.createElement('p');
     p.className = 'tawaran-ringan';
     p.setAttribute('role', 'status');

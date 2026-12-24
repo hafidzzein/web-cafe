@@ -1,7 +1,8 @@
 // Benda hasil pindaian (Poly Haven, CC0). Berkasnya dibuat oleh alat/model.py.
 import { alamat } from '../lib/alamat';
 import { ambilBiner } from './biner';
-import { BufferAttribute, BufferGeometry, SRGBColorSpace, TextureLoader, type Texture } from 'three';
+import { BufferAttribute, BufferGeometry, SRGBColorSpace, type Texture } from 'three';
+import { cobaLagi, muatGambar } from './muat';
 
 export interface InfoBagian {
   kunci: string; model: string; n: number; i: number; tembus: boolean;
@@ -26,21 +27,21 @@ export function uraiBenda(info: InfoBagian[], isi: ArrayBuffer): Benda {
   return hasil;
 }
 
-export async function muatBenda(): Promise<Benda> {
-  const ambil = async (nama: string) => {
+export async function muatBenda(ringan = false): Promise<Benda> {
+  const ambil = (nama: string) => cobaLagi(async () => {
     const r = await fetch(alamat(`/ruang/${nama}`));
     if (!r.ok) throw new Error(`${nama}: ${r.status}`);
     return r;
-  };
+  });
   const [info, isi] = await Promise.all([
     ambil('benda.json').then(r => r.json() as Promise<InfoBagian[]>),
     ambilBiner('benda.dat'),
   ]);
-  const benda = uraiBenda(info, isi), muat = new TextureLoader();
+  const benda = uraiBenda(info, isi);
   await Promise.all(Object.values(benda).flat().map(async b => {
-    b.peta = await muat.loadAsync(alamat(`/ruang/benda/${b.kunci}.webp`));
+    b.peta = await muatGambar(alamat(`/ruang/benda/${b.kunci}.webp`), ringan ? 256 : undefined);
     b.peta.colorSpace = SRGBColorSpace;
-    b.peta.anisotropy = 4;
+    b.peta.anisotropy = ringan ? 1 : 4;
   }));
   return benda;
 }

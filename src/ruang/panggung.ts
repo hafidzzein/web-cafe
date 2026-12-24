@@ -1,7 +1,7 @@
 import { alamat } from '../lib/alamat';
 import {
   ACESFilmicToneMapping, DirectionalLight, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator,
-  PointLight, Scene, ShaderMaterial, ShadowMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer,
+  PointLight, Scene, ShaderMaterial, ShadowMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer,
   BackSide, MeshBasicMaterial,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -10,6 +10,7 @@ import { buatMuatan } from '../lib/muatan';
 import { kendali, muatPanggang, muatTekstur, type Panggang, type Tekstur } from './bahan';
 import { bangunRuang, type Ruang } from './benda';
 import { muatBenda, type Benda } from './model';
+import { muatGambar } from './muat';
 import { dindingPenuh, terhalang, TINGGI } from './bangunan';
 import { labelRuang, type LabelRuang } from './label';
 import { bingkaiAwal, lantaiTitik, pandanganMeja, pandanganTur, type Pandangan } from './jalur';
@@ -25,6 +26,8 @@ export interface OpsiPanggung {
   onLambat?: () => void;
   /** Tepi kanan teks halaman awal, dalam piksel dari kiri layar. */
   tepiTeks?: () => number;
+  /** HP, tablet, dan laptop lemah: gambar lebih kecil, lampu malam lebih sedikit, mutu awal lebih rendah. */
+  hemat?: boolean;
 }
 
 /** Adegan pembuka disusun dalam 7 detik, lalu diputar lebih cepat. */
@@ -77,9 +80,9 @@ export class Panggung {
   static async buat(kanvas: HTMLCanvasElement, denah: Denah, opsi: OpsiPanggung, lapor?: (bagian: number) => void): Promise<Panggung> {
     const pantau = buatMuatan(lapor);
     const [tekstur, panggang, benda] = await Promise.all([
-      muatTekstur(pantau),
-      muatPanggang(pantau).catch(e => { console.warn('Cahaya hasil hitungan tidak bisa dimuat.', e); return undefined; }),
-      pantau(muatBenda(), 800).catch(e => { console.warn('Benda pindaian tidak bisa dimuat.', e); return undefined; }),
+      muatTekstur(pantau, opsi.hemat),
+      muatPanggang(pantau, opsi.hemat).catch(e => { console.warn('Cahaya hasil hitungan tidak bisa dimuat.', e); return undefined; }),
+      pantau(muatBenda(opsi.hemat), 800).catch(e => { console.warn('Benda pindaian tidak bisa dimuat.', e); return undefined; }),
     ]);
     await new Promise(r => setTimeout(r, 60)); // memberi layar muat waktu menggambar sebelum ruang dirakit
     return new Panggung(kanvas, denah, opsi, tekstur, panggang, benda);
@@ -87,6 +90,7 @@ export class Panggung {
 
   private constructor(private readonly kanvas: HTMLCanvasElement, private readonly denah: Denah, private readonly opsi: OpsiPanggung, tekstur: Tekstur, panggang?: Panggang, benda?: Benda) {
     this.diam = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (opsi.hemat) this.mutu = 1;
     this.renderer = new WebGLRenderer({ canvas: kanvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = ACESFilmicToneMapping;
     try { this.ruang = bangunRuang(denah, tekstur, panggang, benda); this.terpanggang = !!panggang; }
@@ -96,12 +100,13 @@ export class Panggung {
     this.luar.renderOrder = -1;
     this.luar.visible = false;
     this.scene.add(this.luar);
-    new TextureLoader().load(alamat('/ruang/langit.webp'), peta => {
+    muatGambar(alamat('/ruang/langit.webp'), opsi.hemat ? 1024 : undefined).then(peta => {
+      if (this.mati) return;
       peta.colorSpace = SRGBColorSpace;
       this.luar.material.map = peta;
       this.luar.material.needsUpdate = true;
       this.minta();
-    });
+    }).catch(e => console.warn('Pemandangan luar tidak bisa dimuat.', e));
     const pmrem = new PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.42;
@@ -109,7 +114,7 @@ export class Panggung {
     if (this.terpanggang) this.pasangTanah(panggang!); else this.pasangLampu();
 
     // Tidak terlihat di siang hari, jadi tidak membebani gambar.
-    for (let i = 0; i < 6; i++) { const l = new PointLight('#ffb468', 0, 8, 1.7); l.visible = false; this.lampuMalam.push(l); this.scene.add(l); }
+    for (let i = 0; i < (opsi.hemat ? 3 : 6); i++) { const l = new PointLight('#ffb468', 0, opsi.hemat ? 11 : 8, 1.7); l.visible = false; this.lampuMalam.push(l); this.scene.add(l); }
     this.label = { 1: labelRuang(denah, 1), 2: labelRuang(denah, 2) };
     this.dinding = { 1: dindingPenuh(denah, 1), 2: dindingPenuh(denah, 2) };
     kanvas.addEventListener('webglcontextlost', this.hilang);
@@ -303,7 +308,7 @@ export class Panggung {
       const [x, z] = LAMPU_MALAM[atas ? 2 : 1][i];
       l.visible = malam > 0;
       l.position.set(x, (atas ? TINGGI : 0) + 1.9, z);
-      l.intensity = 5 * malam;
+      l.intensity = (this.opsi.hemat ? 8 : 5) * malam;
     });
     this.scene.environmentIntensity = campur(0.42, 0.12, malam);
     if (this.terpanggang) return;
@@ -393,7 +398,8 @@ export class Panggung {
     const tengah = [...this.lambat].sort((a, b) => a - b)[22];
     this.lambat = [];
     if (tengah < 26 || this.mutu >= 4) return;
-    this.mutu++;
+    // Sangat tersendat: langsung turun dua tingkat, tidak menunggu satu per satu.
+    this.mutu = Math.min(4, this.mutu + (tengah > 55 ? 2 : 1));
     if (this.mutu === 4) this.opsi.onLambat?.();
     if (this.mutu === 4) { this.matahari.castShadow = false; this.lampu.forEach(l => { l.visible = false; }); }
     this.ukur();

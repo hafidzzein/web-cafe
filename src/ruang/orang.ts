@@ -35,11 +35,11 @@ function sosok(o: Orang): Pahat {
   const p = new Pahat(), n = o.ragam, baju = BAJU[n % 7], kulit = KULIT[n % 3], celana = CELANA[n % 3], kerudung = n % 4 === 1;
   const ruas = (warna: string, a: [number, number, number], b: [number, number, number], r: number) => {
     const dari = new Vector3(...a), arah = new Vector3(...b).sub(dari), panjang = arah.length();
-    p.tambah('polos', new CapsuleGeometry(r, panjang, 3, 9), warna, new Matrix4().compose(
+    p.tambah('polos', new CapsuleGeometry(r, panjang, 1, 7), warna, new Matrix4().compose(
       dari.addScaledVector(arah, 0.5), new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), arah.normalize()), new Vector3(1, 1, 1)));
   };
   const bola = (warna: string, x: number, y: number, z: number, r: number, sx = 1, sy = 1, sz = 1) =>
-    p.tambah('polos', new SphereGeometry(r, 14, 10), warna, new Matrix4().makeScale(sx, sy, sz).setPosition(x, y, z));
+    p.tambah('polos', new SphereGeometry(r, r > 0.08 ? 12 : 6, r > 0.08 ? 8 : 4), warna, new Matrix4().makeScale(sx, sy, sz).setPosition(x, y, z));
   const pinggul = o.berdiri ? 0.92 : 0.56, bahu = pinggul + 0.4, kepala = bahu + 0.2;
   for (const s of [-1, 1]) {
     const x = s * 0.09;
@@ -60,7 +60,7 @@ function sosok(o: Orang): Pahat {
   if (kerudung) {
     const warna = BAJU[(n + 3) % 7];
     bola(warna, 0, kepala + 0.012, -0.018, 0.122, 0.96, 1.12, 1);
-    p.tambah('polos', new ConeGeometry(0.2, 0.26, 14, 1), warna, new Matrix4().makeScale(1, 1, 0.8).setPosition(0, bahu + 0.06, 0.01));
+    p.tambah('polos', new ConeGeometry(0.2, 0.26, 10, 1), warna, new Matrix4().makeScale(1, 1, 0.8).setPosition(0, bahu + 0.06, 0.01));
   } else {
     const warna = RAMBUT[n % 2];
     bola(warna, 0, kepala + 0.03, -0.018, 0.108, 0.98, 1.08, 1);
