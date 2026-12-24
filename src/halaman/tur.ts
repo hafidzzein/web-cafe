@@ -3,6 +3,7 @@ import type { Denah } from '../data/tipe';
 import { ingatLambat } from '../lib/perangkat';
 import { kartuMeja } from '../tampilan/kartuMeja';
 import { pasangLayarMuat } from '../tampilan/layarMuat';
+import { pilihLabel, type LabelRuang } from '../ruang/label';
 import type { Panggung, Tanda } from '../ruang/panggung';
 
 const KUNCI = 'pembuka-sudah';
@@ -39,7 +40,7 @@ export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
   const kartu = satu('#kartu-3d'), lapisan = satu('.tanda-meja');
   const diam = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const muat = pasangLayarMuat(sudah.get() ? 1500 : 2600);
-  const matikan = () => { muat.tutup(); akar.classList.remove('pakai-3d', 'pembuka-jalan', 'lihat-meja', 'siap-3d'); };
+  const matikan = () => { muat.tutup(); akar.classList.remove('pakai-3d', 'pembuka-jalan', 'lihat-meja', 'siap-3d', 'malam'); };
   const diminta = Number(new URLSearchParams(location.search).get('meja'));
   const mejaAwal = d.meja.find(m => m.id === diminta) ?? null;
   // Saat halaman dimuat ulang, browser suka kembali ke tengah tur. Alamat biasa selalu mulai dari halaman awal.
@@ -49,12 +50,20 @@ export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
   akar.classList.add('pakai-3d');
   if (perluPembuka) akar.classList.add('pembuka-jalan');
 
+  // Diukur dari huruf dan tombolnya sendiri, karena kotak paragraf lebih lebar daripada tulisannya.
+  const tepiTeks = () => Math.max(0, ...[...main.querySelectorAll('.pembuka :is(h1, .penjelas, .konsep, .aksi a)')].map(e => {
+    if (e.matches('a')) return e.getBoundingClientRect().right;
+    const r = document.createRange();
+    r.selectNodeContents(e);
+    return r.getBoundingClientRect().right;
+  }));
+
   let panggung: Panggung;
   let titikTerdekat: typeof import('../ruang/jalur').titikTerdekat;
   try {
     const [a, b] = await Promise.all([import('../ruang/panggung'), import('../ruang/jalur')]);
     titikTerdekat = b.titikTerdekat;
-    panggung = await a.Panggung.buat(kanvas, d, { onTanda: pasangTanda, onGagal: matikan, onLambat: tawarkanRingan }, muat.maju);
+    panggung = await a.Panggung.buat(kanvas, d, { onTanda: pasangTanda, onLabel: pasangLabel, onGagal: matikan, onLambat: tawarkanRingan, tepiTeks }, muat.maju);
   } catch (e) {
     console.warn('Ruang 3D tidak bisa dibuka, memakai denah 2D.', e);
     matikan();
@@ -102,6 +111,28 @@ export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
     const b = (e.target as Element).closest<HTMLElement>('button');
     if (b) bukaMeja(Number(b.dataset.id));
   });
+
+  // ---------- Nama area di pandangan atas ----------
+  const wadahLabel = satu('.label-ruang'), label = new Map<string, HTMLElement>();
+  function pasangLabel(daftar: LabelRuang[]): void {
+    wadahLabel.hidden = !daftar.length;
+    if (!daftar.length) return;
+    const elemen = daftar.map(({ teks }) => {
+      let e = label.get(teks);
+      if (!e) { e = document.createElement('span'); e.textContent = teks; wadahLabel.append(e); label.set(teks, e); }
+      return e;
+    });
+    const asal = wadah.getBoundingClientRect(), w = asal.width, h = asal.height;
+    const halangan = [...main.querySelectorAll('.pembuka > *, .kartu-titik, .ganti-suasana')].map(e => e.getBoundingClientRect())
+      .filter(k => k.bottom > asal.top && k.top < asal.bottom)
+      .map(k => ({ x: Math.min(tepiTeks(), k.right) / 2 + k.left / 2 - asal.left, y: (k.top + k.bottom) / 2 - asal.top, w: Math.min(tepiTeks(), k.right) - k.left, h: k.height }));
+    const tampil = pilihLabel(daftar.map((l, i) => ({ x: l.x, y: l.y, w: elemen[i].offsetWidth, h: elemen[i].offsetHeight })), halangan, w, h);
+    for (const [teks, e] of label) if (!daftar.some(l => l.teks === teks)) e.classList.remove('ada');
+    daftar.forEach((l, i) => {
+      elemen[i].style.transform = `translate(${l.x.toFixed(1)}px, ${l.y.toFixed(1)}px) translate(-50%, -50%)`;
+      elemen[i].classList.toggle('ada', tampil[i]);
+    });
+  }
 
   // Pindah tempat yang tidak bisa dijalani: layar dipudarkan sebentar.
   let pudar = 0;
@@ -189,6 +220,14 @@ export async function nyalakanTur(main: HTMLElement, d: Denah): Promise<void> {
   });
   tombolDaftar.addEventListener('click', () => tombolDaftar.setAttribute('aria-expanded', String(akar.classList.toggle('daftar-buka'))));
   document.querySelector('header a[href$="#tur"]')?.addEventListener('click', e => { e.preventDefault(); keTitik(1); });
+
+  // ---------- Siang dan malam ----------
+  const suasana = satu<HTMLButtonElement>('.ganti-suasana');
+  suasana.addEventListener('click', () => {
+    const malam = akar.classList.toggle('malam');
+    suasana.setAttribute('aria-pressed', String(malam));
+    panggung.aturMalam(malam);
+  });
 
   // ---------- Pembuka ----------
   const selesai = () => { akar.classList.remove('pembuka-jalan'); sudah.set(); };

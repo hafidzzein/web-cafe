@@ -87,6 +87,15 @@ const PANJANG = SIMPUL.reduce<number[]>((p, s, i) => {
 const lantaiTitik = (s: number): 0 | 1 | 2 => (s < 0.8 || s > 8.55 ? 0 : s < 6.55 ? 1 : 2);
 export { lantaiTitik };
 
+/**
+ * Halaman awal di laptop: ruang ditaruh di sisi kanan teks. `jauh` = pengali jarak kamera, `geser` = geseran ke kanan (piksel).
+ * Pada jarak asli, lebar ruang di layar sekitar 1,15 kali tinggi layar.
+ */
+export function bingkaiAwal(lebar: number, tinggi: number, tepiTeks: number): { jauh: number; geser: number } {
+  const sisa = Math.max(1, lebar - tepiTeks - 24);
+  return { jauh: Math.max(1, 1.15 * tinggi / sisa), geser: tepiTeks / 2 };
+}
+
 /** Titik tur yang paling dekat dengan meja, dipakai saat datang dari halaman Cari meja. */
 export function titikTerdekat(m: Meja): number {
   const calon = m.lantai === 1 ? [1, 2, 3, 4, 5, 6] : [7, 8];

@@ -72,6 +72,29 @@ html:not(.pakai-3d) .langkah { display: grid; gap: 0 clamp(2rem, 5vw, 4rem); }
 .tanda-meja button:is(:hover, :focus-visible) { z-index: 1; }
 .tanda-meja button:is(:hover, :focus-visible) span { opacity: 1; }
 
+/* Nama area di pandangan atas */
+.label-ruang { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.label-ruang span { position: absolute; left: 0; top: 0; padding: .05rem .6rem; background: var(--panel); border-radius: 999px; color: var(--tulisan); font-size: .85rem; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 8px var(--bayang); opacity: 0; transition: opacity .3s; }
+.label-ruang .ada { opacity: 1; }
+
+/* Suasana malam: seluruh beranda ikut gelap supaya ruangnya tidak mengambang di latar terang. */
+.ganti-suasana { position: absolute; z-index: 2; right: clamp(1rem, 4vw, 3.5rem); bottom: 2rem; min-height: 44px; padding: 0 1.1rem; background: var(--panel); border: 1px solid var(--garis-kuat); border-radius: 999px; color: var(--tulisan); font: inherit; font-weight: 600; cursor: pointer; }
+.ganti-suasana:hover { border-color: var(--aksen); }
+.ganti-suasana[aria-pressed="true"] { background: var(--aksen); border-color: var(--aksen); color: var(--panel); }
+.pembuka-jalan .ganti-suasana { display: none; }
+.malam {
+  color-scheme: dark;
+  --latar: #1d1820;
+  --panel: #2b2329;
+  --tulisan: #f6ecdd;
+  --sekunder: #c9b5a3;
+  --aksen: #f0a36b;
+  --garis: #4a3d42;
+  --garis-kuat: #8a7468;
+  --bayang: #0008;
+}
+.pakai-3d body { transition: background-color .9s; }
+
 #kartu-3d { position: absolute; z-index: 2; left: clamp(1rem, 4vw, 3.5rem); top: 50%; translate: 0 -50%; width: 21rem; max-height: calc(100svh - 7rem); overflow: auto; padding: 1.4rem 1.5rem; border: 0; border-radius: 10px; }
 #kartu-3d h2 { font-size: 1.7rem; }
 #kartu-3d dl { padding: 0; }
@@ -110,6 +133,8 @@ html:not(.pakai-3d) .pita-menu { margin-top: 4rem; margin-inline: calc(-1 * clam
   #kartu-3d dl { display: grid; grid-template-columns: auto 1fr; gap: .1rem 1rem; }
   #kartu-3d dd { margin: 0; }
   .titik-tur { top: 1rem; right: 1rem; translate: none; display: flex; flex-direction: column; align-items: flex-end; gap: .4rem; }
+  .ganti-suasana { right: 1rem; bottom: 1rem; }
+  :is(.di-tur, .lihat-meja) .ganti-suasana { right: auto; bottom: auto; left: 1rem; top: 1rem; }
   .buka-daftar { display: block; min-height: 44px; padding: 0 1rem; background: var(--panel); border: 1px solid var(--sekunder); border-radius: 6px; color: var(--tulisan); font: inherit; font-weight: 600; }
   .daftar-titik { display: none; }
   .daftar-buka .daftar-titik { display: block; }

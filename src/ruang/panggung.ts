@@ -11,18 +11,29 @@ import { kendali, muatPanggang, muatTekstur, type Panggang, type Tekstur } from 
 import { bangunRuang, type Ruang } from './benda';
 import { muatBenda, type Benda } from './model';
 import { dindingPenuh, terhalang, TINGGI } from './bangunan';
-import { lantaiTitik, pandanganMeja, pandanganTur, type Pandangan } from './jalur';
+import { labelRuang, type LabelRuang } from './label';
+import { bingkaiAwal, lantaiTitik, pandanganMeja, pandanganTur, type Pandangan } from './jalur';
 
 export interface Tanda { meja: Meja; x: number; y: number }
 export interface OpsiPanggung {
   /** Dipanggil tiap gambar baru dengan titik meja yang terlihat. */
   onTanda: (tanda: Tanda[]) => void;
+  /** Nama area dan titiknya di layar. Kosong kecuali di pandangan atas. */
+  onLabel?: (label: LabelRuang[]) => void;
   onGagal: () => void;
   /** Dipanggil sekali kalau gambar tetap tersendat di mutu paling rendah. */
   onLambat?: () => void;
+  /** Tepi kanan teks halaman awal, dalam piksel dari kiri layar. */
+  tepiTeks?: () => number;
 }
 
-const LAMA_PEMBUKA = 7;
+/** Adegan pembuka disusun dalam 7 detik, lalu diputar lebih cepat. */
+const LAMA_PEMBUKA = 7, LAMA_PUTAR = 4.5;
+/** Letak lampu malam tiap lantai: di atas meja panjang, bar, ruang hening, taman, dan meeting. */
+const LAMPU_MALAM: Record<1 | 2, [number, number][]> = {
+  1: [[13.1, 11.2], [14.9, 5.4], [5.4, 10.8], [3.2, 2.2], [9, 6.1], [12.4, 1.6]],
+  2: [[9, 11.2], [3.6, 2], [3.4, 5], [13.6, 5.4], [14.6, 1.8], [8.6, 1.6]],
+};
 const jepit = (v: number) => Math.max(0, Math.min(1, v));
 const halus = (v: number) => { const t = jepit(v); return t * t * (3 - 2 * t); };
 const campur = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -55,6 +66,11 @@ export class Panggung {
   private mutu = 0;
   private lambat: number[] = [];
   private susunan = '';
+  private tepiTeks = 0;
+  private malam = 0;
+  private tujuMalam = 0;
+  private readonly lampuMalam: PointLight[] = [];
+  private readonly label;
   private readonly kini: Pandangan = { mata: new Vector3(), lihat: new Vector3() };
 
   /** Memuat bahan dan cahaya. Kalau cahaya hasil hitungan tidak ada atau tidak cocok, dipakai lampu biasa. */
@@ -92,6 +108,9 @@ export class Panggung {
     pmrem.dispose();
     if (this.terpanggang) this.pasangTanah(panggang!); else this.pasangLampu();
 
+    // Tidak terlihat di siang hari, jadi tidak membebani gambar.
+    for (let i = 0; i < 6; i++) { const l = new PointLight('#ffb468', 0, 8, 1.7); l.visible = false; this.lampuMalam.push(l); this.scene.add(l); }
+    this.label = { 1: labelRuang(denah, 1), 2: labelRuang(denah, 2) };
     this.dinding = { 1: dindingPenuh(denah, 1), 2: dindingPenuh(denah, 2) };
     kanvas.addEventListener('webglcontextlost', this.hilang);
     this.ukur();
@@ -142,6 +161,7 @@ export class Panggung {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, batas));
     this.renderer.setSize(w, h, false);
     this.kamera.aspect = w / h;
+    this.tepiTeks = this.opsi.tepiTeks?.() ?? 0;
     this.minta();
   }
 
@@ -158,6 +178,12 @@ export class Panggung {
     if (m) this.pandangMeja = pandanganMeja(m, this.denah);
     this.meja = m;
     if (langsung || this.diam) this.dekat = m ? 1 : 0;
+    this.minta();
+  }
+
+  aturMalam(ya: boolean): void {
+    this.tujuMalam = ya ? 1 : 0;
+    if (this.diam) this.malam = this.tujuMalam;
     this.minta();
   }
 
@@ -209,7 +235,7 @@ export class Panggung {
     let p = 1;
     if (this.pembuka) {
       if (this.pembuka.mulai < 0) this.pembuka.mulai = t;
-      p = (t - this.pembuka.mulai) / 1000 / LAMA_PEMBUKA;
+      p = (t - this.pembuka.mulai) / 1000 / LAMA_PUTAR;
       if (p >= 1) { p = 1; const s = this.pembuka.selesai; this.pembuka = null; s(); }
       lagi = true;
     }
@@ -223,10 +249,16 @@ export class Panggung {
       lagi = true;
     }
 
+    if (this.malam !== this.tujuMalam) {
+      this.malam = this.tujuMalam ? Math.min(1, this.malam + dt / 0.9) : Math.max(0, this.malam - dt / 0.9);
+      lagi = true;
+    }
+
     this.aturRuang(p);
     this.aturKamera(p);
     this.renderer.render(this.scene, this.kamera);
     this.opsi.onTanda(this.cariTanda(p < 1));
+    this.opsi.onLabel?.(this.cariLabel(p < 1));
     this.ukurKecepatan(jeda, lagi);
     if (lagi) this.minta(); else this.waktu = 0;
   };
@@ -264,9 +296,20 @@ export class Panggung {
     this.luar.material.opacity = interior;
     this.luar.visible = interior > 0.01 && !!this.luar.material.map;
     this.renderer.toneMappingExposure = this.terpanggang ? campur(1.0, 1.12, interior) : 1.15;
+    const malam = halus(this.malam), siang = 1 - malam, atas = s > 6.55;
+    kendali.uMalam.value = malam;
+    this.luar.material.color.setRGB(campur(1, 0.07, malam), campur(1, 0.1, malam), campur(1, 0.2, malam));
+    this.lampuMalam.forEach((l, i) => {
+      const [x, z] = LAMPU_MALAM[atas ? 2 : 1][i];
+      l.visible = malam > 0;
+      l.position.set(x, (atas ? TINGGI : 0) + 1.9, z);
+      l.intensity = 5 * malam;
+    });
+    this.scene.environmentIntensity = campur(0.42, 0.12, malam);
     if (this.terpanggang) return;
-    this.langit.intensity = campur(1.1, 1.9, interior);
-    this.scene.environmentIntensity = campur(0.42, 0.62, interior);
+    this.langit.intensity = campur(1.1, 1.9, interior) * campur(1, 0.2, malam);
+    this.matahari.intensity = campur(0.12, 3, siang);
+    this.scene.environmentIntensity = campur(campur(0.42, 0.62, interior), 0.12, malam);
     const dua = lantaiTitik(s) === 2, letak = dua ? [[3.5, 3.5], [9, 10.8], [14.6, 4]] : [[4.4, 7], [12.6, 8.6], [14.5, 4]];
     this.lampu.forEach((l, i) => { l.position.set(letak[i][0], (dua ? TINGGI : 0) + 2.3, letak[i][1]); l.intensity = 5 * interior; });
     const kunci = [gambar, bangkit, tumbuh, turun, lepas, utuh].map(v => v.toFixed(3)).join();
@@ -279,7 +322,12 @@ export class Panggung {
     // Pandangan utuh (awal dan akhir) menjauh di layar sempit supaya seluruh lantai muat.
     const utuh = Math.max(1 - halus(this.s / 0.5), halus((this.s - 8.6) / 0.4));
     const jauh = Math.max(1, (tegak ? 1.12 : 1.5) / this.kamera.aspect);
-    mata.sub(lihat).multiplyScalar(campur(1, jauh, utuh)).add(lihat);
+    // Di laptop, halaman awal dikecilkan dan digeser supaya ruang tidak menimpa teks.
+    const h = this.kanvas.clientHeight, laptop = lebar >= 900, masuk = p < 1 ? halus((p * LAMA_PEMBUKA - 2) / 3) : 1;
+    const bingkai = laptop && this.tepiTeks ? bingkaiAwal(lebar, h, this.tepiTeks) : null;
+    const diAwal = bingkai ? (1 - halus(this.s / 0.5)) * masuk : 0;
+    const skala = campur(1, jauh, utuh);
+    mata.sub(lihat).multiplyScalar(campur(skala, Math.max(skala, bingkai?.jauh ?? 1), diAwal)).add(lihat);
     let fov = campur(tegak ? 66 : 54, 34, utuh);
 
     if (p < 1) {
@@ -300,13 +348,23 @@ export class Panggung {
     // Selama pembuka perabot masih gepeng dan sisi-sisinya berimpit; bidang dekat yang lebih jauh menambah ketelitian kedalaman.
     this.kamera.near = p < 1 ? 1 : 0.06;
     // Ruang digeser menjauh dari teks: ke kanan di laptop, ke atas atau bawah di HP.
-    const h = this.kanvas.clientHeight, laptop = lebar >= 900;
-    const awal = 1 - halus((this.s - 0.35) / 0.4), masuk = p < 1 ? halus((p * LAMA_PEMBUKA - 2) / 3) : 1;
-    const dx = laptop ? lebar * campur(0.13, 0.17, awal) * masuk : 0;
+    const awal = 1 - halus((this.s - 0.35) / 0.4);
+    const geserLama = laptop ? lebar * campur(0.13, 0.17, awal) * masuk : 0;
+    const dx = campur(geserLama, Math.max(geserLama, bingkai?.geser ?? 0), diAwal);
     const dy = laptop ? h * 0.03 * awal : h * campur(-0.16, 0.17, awal) * masuk;
     this.kamera.setViewOffset(lebar, h, -dx, -dy, lebar, h);
     this.kamera.lookAt(lihat);
     this.kamera.updateMatrixWorld();
+  }
+
+  private cariLabel(sembunyi: boolean): LabelRuang[] {
+    const lantai = this.s < 0.12 ? 1 : this.s > 8.92 ? 2 : 0;
+    if (sembunyi || !lantai || this.meja || this.dekat > 0) return [];
+    const w = this.kanvas.clientWidth, h = this.kanvas.clientHeight, v = new Vector3();
+    return this.label[lantai].map(l => {
+      v.set(l.x, (lantai === 2 ? TINGGI : 0) + 0.9, l.y).project(this.kamera);
+      return { teks: l.teks, x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h };
+    });
   }
 
   private cariTanda(sembunyi: boolean): Tanda[] {

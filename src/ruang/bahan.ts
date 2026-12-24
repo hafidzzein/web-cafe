@@ -67,7 +67,7 @@ const u = <T>(value: T) => ({ value });
 export const kendali = {
   uPolos: u(0),                    // 1 = semua benda berwarna tanah liat
   uCampur1: u(1), uCampur2: u(0),  // perpindahan dari satu keadaan cahaya ke berikutnya
-  uTerang: u(1),
+  uMalam: u(0),                    // 0 = siang, 1 = malam
 };
 export interface KendaliDinding { uGambar: { value: number }; uBangkit: { value: number }; uPotong: { value: number } }
 
@@ -114,9 +114,9 @@ export function pabrikBahan(t: Tekstur | undefined, p: Panggang | undefined, din
     const terpanggang = !!p && b !== 'kaca' && b !== 'nyala';
     m.customProgramCacheKey = () => `${terpanggang ? (peta ? 'peta' : 'titik') : 'lampu'} ${dinding}`;
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { uPolos: kendali.uPolos, uTerang: kendali.uTerang, uCampur: s === '2' ? kendali.uCampur2 : kendali.uCampur1 });
+      Object.assign(sh.uniforms, { uPolos: kendali.uPolos, uMalam: kendali.uMalam, uCampur: s === '2' ? kendali.uCampur2 : kendali.uCampur1 });
       let v = sh.vertexShader, f = sh.fragmentShader;
-      f = f.replace('#include <common>', '#include <common>\nuniform float uPolos, uTerang, uCampur;')
+      f = f.replace('#include <common>', '#include <common>\nuniform float uPolos, uMalam, uCampur;')
         .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62, .64, .63), uPolos);');
       if (dinding) {
         Object.assign(sh.uniforms, dindingKe[s]);
@@ -139,7 +139,8 @@ export function pabrikBahan(t: Tekstur | undefined, p: Panggang | undefined, din
         }
         f = f.replace('#include <lights_fragment_maps>', `
           ${baca}
-          cahaya *= uTerang;
+          // Malam: bercak matahari diratakan, lalu diredupkan kebiruan. Hangatnya datang dari lampu.
+          cahaya = mix(cahaya, cahaya / (1. + 2.5 * dot(cahaya, vec3(.3, .6, .1))) * vec3(.26, .30, .44), uMalam);
           irradiance += cahaya * PI;
           #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
             radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness ) * clamp(dot(cahaya, vec3(.3, .6, .1)) * 1.6, 0., 1.5);

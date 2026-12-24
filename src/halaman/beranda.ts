@@ -37,6 +37,7 @@ function gambarTitik(t: Titik, i: number): string {
 function gambarPerjalanan(c: Cafe, bisa3d: boolean): string {
   return '<div class="perjalanan">'
     + '<div class="panggung" tabindex="-1"><canvas aria-hidden="true"></canvas><div class="tanda-meja" role="group" aria-label="Meja yang terlihat"></div>'
+    + '<div class="label-ruang" aria-hidden="true"></div><button type="button" class="ganti-suasana" aria-pressed="false">Suasana malam</button>'
     + '<div id="kartu-3d" class="panel" tabindex="-1" role="region" aria-label="Detail meja" hidden></div>'
     + '<button type="button" class="tombol tombol-panel" data-lewati>Lewati pembuka</button>'
     + '<nav class="titik-tur" aria-label="Titik tur"><button type="button" class="buka-daftar" aria-expanded="false" aria-controls="daftar-titik">Daftar titik</button>'

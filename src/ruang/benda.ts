@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, Matrix4, PlaneGeometry, Quaternion, SphereGeometry, Vector3,
+  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, Matrix4, PlaneGeometry, type Mesh, Quaternion, SphereGeometry, Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Denah, Kotak, Lantai, Meja, Sisi } from '../data/tipe';
@@ -7,7 +7,8 @@ import { jalurColokan, kotakSofa, posisiColokan, posisiKursi } from '../lib/meja
 import { kendaliDinding, pabrikBahan, type KendaliDinding, type Panggang, type Tekstur } from './bahan';
 import { areaTeras, celahPintu, dindingBilik, lubangi, PLAFON, sidikDenah, sisaRentang, TEBAL, TEBAL_LANTAI, TINGGI, TINGGI_PINTU } from './bangunan';
 import type { Benda } from './model';
-import { Atlas, letak, Pahat, type Bahan, type Catatan } from './pahat';
+import { pahatOrang, tempatOrang } from './orang';
+import { Atlas, letak, Pahat, type Bahan, type Catatan, type Suasana } from './pahat';
 
 const W = {
   dinding: '#e2e1da', dindingLuar: '#dcdcd4', lis: '#c9c7bd', kayu: '#c99f6a', kayuTua: '#80603f', rangka: '#2f3a3f',
@@ -564,6 +565,41 @@ function pasangCahaya(d: Denah, catatan: Catatan[], p: Panggang): void {
   }
 }
 
+/**
+ * Orang tidak ikut hitungan cahaya Blender. Terangnya diambil dari permukaan kursi dan benda kecil
+ * di sekitar tempat duduknya, jadi tetap cocok di siang, atap terbuka, maupun lantai 2.
+ */
+function terangiOrang(d: Denah, lantai: 1 | 2, orang: Group, catatan: Catatan[]): void {
+  const daftar = tempatOrang(d).filter(o => o.lantai === lantai), JARAK = [0.55, 1.6];
+  const jumlah = daftar.map(() => JARAK.map(() => [0, 0, 0, 0, 0]));
+  for (const c of catatan) {
+    const g = c.mesh.geometry, cahaya = g.attributes.aCahaya, p = g.attributes.position, n = g.attributes.normal;
+    if (c.suasana !== String(lantai) || c.atap || c.bahan === 'daun' || !cahaya) continue;
+    for (let i = 0; i < p.count; i++) {
+      if (n.getY(i) < 0.4 || p.getY(i) < 0.3 || p.getY(i) > 1.4) continue;
+      for (let k = 0; k < daftar.length; k++) {
+        const jauh = Math.hypot(p.getX(i) - daftar[k].x, p.getZ(i) - daftar[k].y);
+        for (let j = 0; j < 2; j++) if (jauh < JARAK[j]) {
+          const s = jumlah[k][j];
+          s[0] += cahaya.getX(i); s[1] += cahaya.getY(i); s[2] += cahaya.getZ(i); s[3] += cahaya.getW(i); s[4]++;
+        }
+      }
+    }
+  }
+  const rata = jumlah.map(([dekat, jauh]) => { const s = dekat[4] > 20 ? dekat : jauh; return s[4] ? s.slice(0, 4).map(v => v / s[4]) : [0.5, 0.5, 0.5, 0.5]; });
+  for (const m of orang.children as Mesh[]) {
+    const p = m.geometry.attributes.position, n = m.geometry.attributes.normal, isi = new Uint8Array(p.count * 4);
+    for (let i = 0; i < p.count; i++) {
+      let k = 0, dekat = Infinity;
+      daftar.forEach((o, j) => { const q = Math.hypot(p.getX(i) - o.x, p.getZ(i) - o.y); if (q < dekat) { dekat = q; k = j; } });
+      // Sisi atas lebih terang daripada sisi bawah. Nilainya disimpan sebagai akar, jadi pengalinya juga.
+      const a = 0.88 + 0.2 * n.getY(i);
+      isi.set([rata[k][0] * a, rata[k][1], rata[k][2] * a, rata[k][3]].map(v => Math.round(Math.min(1, v) * 255)), i * 4);
+    }
+    m.geometry.setAttribute('aCahaya', new BufferAttribute(isi, 4, true));
+  }
+}
+
 export function bangunRuang(d: Denah, tekstur?: Tekstur, panggang?: Panggang, benda: Benda = {}): Ruang {
   pindaian = benda;
   const akar = new Group(), catatan: Catatan[] = [], atlas1 = new Atlas(), atlas2 = new Atlas();
@@ -661,5 +697,11 @@ export function bangunRuang(d: Denah, tekstur?: Tekstur, panggang?: Panggang, be
   const luar = halaman(d).selesai('luar', bahan, catatan);
   akar.add(alas.selesai('1', bahan, catatan), tanah.selesai('1', bahan, catatan), perabot1, pd1.selesai('1', bahan, catatan, { dinding: true }), ...taman, tinggi1, lantai2, atap, luar);
   if (panggang) pasangCahaya(d, catatan, panggang);
+  // Catatannya dibuang: orang tidak dihitung cahayanya, jadi tidak mengubah sidik.
+  for (const [n, induk] of [[1, perabot1], [2, lantai2]] as const) {
+    const orang = pahatOrang(d, n).selesai(String(n) as Suasana, bahan, []);
+    if (panggang) terangiOrang(d, n, orang, catatan);
+    induk.add(orang);
+  }
   return { akar, catatan, perabot1, tinggi1, tinggi2, lantai2, atap, luar, taman, dinding1, dinding2 };
 }

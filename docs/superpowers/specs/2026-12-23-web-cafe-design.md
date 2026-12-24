@@ -88,7 +88,7 @@ Navigasi tetap di semua halaman: nama cafe, Tur, Cari meja, Menu, Info, dan labe
 
 ### 5.1 Beranda: pembuka dan tur (`/`)
 
-**Pembuka**, sekitar 7 detik, dengan tombol "Lewati" sejak awal:
+**Pembuka**, sekitar 4,5 detik, dengan tombol "Lewati" sejak awal:
 1. Denah datar lantai 1 tergambar di layar.
 2. Dinding dan meja terangkat menjadi bentuk 3D polos.
 3. Warna dan bahan muncul, lalu tanaman di taman tumbuh.
@@ -199,7 +199,7 @@ Kalau meja dipindah, denah 2D dan 3D ikut berubah. Kalau bentuk ruangan berubah,
 - Ruangan, meja, dan kursi 3D dibentuk lewat kode dari `denah.json`. Benda berulang digambar sebagai satu kelompok supaya ringan.
 - Mesin kopi, tanaman, dan benda khas lain dibuat sederhana lewat kode dulu. Model Blender dipakai hanya kalau hasilnya kurang bagus.
 - Panduan gerak: skill `3d-floorplan-intro` untuk pembuka dan `scroll-3d-scene-tour` untuk tur, dari repo MengTo/Skills. Keduanya dibaca dan disesuaikan. Lisensinya MIT, jadi potongan kodenya boleh dipakai asal pemberitahuan lisensinya ikut disertakan.
-- Dari skill tur, perubahan suasana waktu tidak dipakai karena gayanya tetap pagi.
+- Dari skill tur, perubahan suasana waktu semula tidak dipakai. Sejak 24 Desember 2026 ada tombol suasana malam; bawaannya tetap siang.
 - Halaman Cari meja, Menu, dan Info tidak memuat Three.js. Meja putar memakai gambar dan CSS biasa.
 
 ## 9. HP, kecepatan, dan akses
