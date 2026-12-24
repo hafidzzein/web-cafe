@@ -55,3 +55,11 @@ test('judul tab diambil dari nama cafe', () => {
     expect(document.title).toBe(`${judul} | Teduh`);
   }
 });
+
+test('halaman info berfoto dan mengajak ke Cari meja', () => {
+  isiInfo(pasangKerangka('info', cafe), cafe);
+  const foto = [...document.querySelectorAll<HTMLImageElement>('main img')];
+  expect(foto.length).toBe(2);
+  expect(foto.every(f => f.alt && f.width && f.height)).toBe(true);
+  expect([...document.querySelectorAll('main .tombol')].filter(a => a.textContent === 'Cari meja').length).toBe(2);
+});
