@@ -3,7 +3,6 @@ body {
   container-type: inline-size;
   position: relative;
 }
-.kaki em { color: var(--aksen); font-style: italic; }
 main { padding-block: 0; }
 .tersembunyi { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -75,11 +74,6 @@ figure img { display: block; width: 100%; height: auto; object-fit: cover; borde
 .alamat dt { color: var(--aksen); font-size: .9rem; }
 .alamat dd { margin: 0; }
 
-.kaki { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.5rem 3rem; width: min(100%, 75rem); margin: clamp(4rem, 9vw, 7rem) auto 0; padding: 2.5rem clamp(1rem, 4vw, 2.5rem); border-top: 1px solid var(--garis); }
-.kaki-nama { margin: 0; font: clamp(4rem, 13cqw, 8rem)/.85 var(--serif); letter-spacing: -.02em; }
-.kaki-nama em { display: block; }
-.kaki nav { display: flex; flex-wrap: wrap; column-gap: 1.5rem; }
-.kaki nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--tulisan); }
 
 /* Tombol menempel, hanya di HP dan tablet */
 .pintasan { display: none; }

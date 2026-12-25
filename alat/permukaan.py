@@ -13,7 +13,7 @@ DAFTAR = {
     'lantai': ('laminate_floor_02', 1024, .80, .35, 1.0),
     'kulit': ('leather_white', 512, .86, .0, .9),
     'kain': ('rough_linen', 512, .82, .0, 1.0),
-    'plester': ('painted_plaster_wall', 1024, .93, .0, .5),
+    'plester': ('painted_plaster_wall', 1024, .93, .0, .22),
     'paving': ('concrete_tiles_02', 1024, .82, .2, 1.0),
 }
 

@@ -41,7 +41,7 @@ def bahan(nama, gambar=None):
     t = m.node_tree
     t.nodes.clear()
     out = t.nodes.new('ShaderNodeOutputMaterial')
-    if nama == 'kaca':
+    if nama in ('kaca', 'gelas'):
         s = t.nodes.new('ShaderNodeBsdfTransparent')
         s.inputs[0].default_value = (.92, .95, .95, 1)
     elif nama == 'nyala':
@@ -162,7 +162,7 @@ if KEADAAN == 'B':
         sc.collection.objects.link(o)
 
 ada = [r for r in info['daftar'] if tampak(r)]
-kecil = lambda r: not r['peta'] and r['bahan'] not in ('kaca', 'nyala')
+kecil = lambda r: not r['peta'] and r['bahan'] not in ('kaca', 'gelas', 'nyala')
 target = {}
 for q in ('1', '2'):
     if (KEADAAN == 'A' and q == '2') or (KEADAAN == 'C' and q == '1'):

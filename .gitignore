@@ -3,3 +3,4 @@ dist/
 .superpowers/
 *.mp4
 *.zip
+__pycache__/

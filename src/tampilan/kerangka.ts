@@ -1,6 +1,7 @@
 import { alamat } from '../lib/alamat';
 import type { Cafe } from '../data/tipe';
 import { esc } from '../lib/html';
+import { kakiHalaman } from './kaki';
 
 export type Halaman = 'beranda' | 'meja' | 'menu' | 'info';
 
@@ -17,7 +18,7 @@ export function pasangKerangka(aktif: Halaman, c: Cafe): HTMLElement {
     + tautan('/menu/', 'Menu', 'menu')
     + tautan('/info/', 'Info', 'info')
     + `</nav><p class="status">${esc(c.status)}</p></header>`
-    + '<main id="isi" tabindex="-1"></main>';
+    + '<main id="isi" tabindex="-1"></main>' + kakiHalaman(c);
   const judul = { beranda: '', meja: 'Cari meja', menu: 'Menu', info: 'Info' }[aktif];
   document.title = judul ? `${judul} | ${c.nama}` : c.nama;
   return document.querySelector('main')!;

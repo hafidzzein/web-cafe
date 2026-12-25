@@ -143,7 +143,7 @@ Filter "Tinggi protein" (20 gram ke atas) aktif setelah ada `protein` yang teris
 5. Di `src/data/menu.json`, isi `"gambar": "/menu/nasi-goreng.webp"` (tanpa kata `public`).
 
 Foto harus sesuai dengan nama menunya. Supaya web tetap ringan, pakai foto persegi sekitar 560 x 560 piksel
-berformat `.webp`, di bawah 50 KB. Gambar ruangan di halaman menu ada di `public/suasana/`.
+berformat `.webp`, di bawah 50 KB. Gambar ruangan di semua halaman ada di `public/suasana/`.
 
 ## Wajib diganti sebelum cafe dibuka
 
@@ -180,12 +180,16 @@ pemeriksaan itu akan gagal dan angkanya perlu disesuaikan.
 
 ## Bahan 3D dari internet
 
+Orang berasal dari [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (lisensi MIT). Lisensinya ikut terbit di `public/ruang/LISENSI-orang.txt` dan jangan dihapus selama orangnya dipakai.
+
 Benda, permukaan, dan foto taman di luar jendela berasal dari [Poly Haven](https://polyhaven.com) (CC0, bebas dipakai tanpa kredit). Berkas aslinya tidak disimpan di git. Kalau mau mengolah ulang:
 
 - `python alat/permukaan.py <folder permukaan>` menulis tekstur di `public/ruang/`.
 - `blender -b --factory-startup --python alat/model.py -- <folder model>` menulis `public/ruang/benda*`.
+- `blender -b --factory-startup --python alat/orang.py -- <folder rocketbox>` menulis `public/ruang/orang*`.
+- `python alat/gambar.py` menulis isi layar, poster, papan menu, dan papan tulis. Jalankan lagi setelah nama menu berubah.
 - `blender -b --factory-startup --python alat/langit.py -- <berkas .hdr>` menulis `public/ruang/langit.webp`.
 - `python alat/daun.py <folder textures island_tree_02>` menulis ranting daun dan kulit pohon di `public/ruang/`.
 - `python alat/foto.py <folder foto>` memotong foto menu jadi persegi di `public/menu/`.
 
-Setelah mengganti benda, jalankan `npm run cahaya` lagi.
+Orang tidak ikut hitungan cahaya, jadi boleh diganti tanpa menghitung ulang. Setelah mengganti benda, jalankan `npm run cahaya` lagi.

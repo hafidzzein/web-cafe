@@ -1,13 +1,13 @@
 """Meringankan model hasil pindaian (Poly Haven, CC0) untuk web.
 Pakai: blender -b --factory-startup --python alat/model.py -- <folder model>
 Keluaran: public/ruang/benda/<bagian>.webp, benda.json, benda.dat (gzip)."""
-import gzip, json, os, sys
+import os, sys
 import bpy
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from wadah import ke_web, piksel, Wadah
 
 SUMBER = sys.argv[sys.argv.index('--') + 1]
-KELUAR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'public', 'ruang'))
-os.makedirs(KELUAR + '/benda', exist_ok=True)
 # nama web: (model, objek yang dipakai (None = semua), batas segitiga, ukuran tekstur)
 DAFTAR = {
     'pot1': ('potted_plant_01', ['_leaves', '_pot', '_stem'], 5000, 512),
@@ -21,6 +21,14 @@ DAFTAR = {
     'buku': ('book_encyclopedia_set_01', None, 1800, 512),
     'vas': ('ceramic_vase_01', None, 900, 256),
     'kursi': ('mid_century_lounge_chair', None, 3600, 512),
+    'kursilipat': ('outdoor_table_chair_set_01', ['_chair_01'], 1900, 512),
+    'papan': ('standing_chalkboard_01', None, 1100, 512),
+    'talenan': ('wooden_cutting_board', None, 420, 256),
+    'lemon': ('lemon', None, 260, 256),
+    'pisang': ('bananas', ['_bunch'], 1300, 256),
+    'keranjang': ('wicker_basket_01', None, 3600, 512),
+    'kuestroberi': ('strawberry_chocolate_cake', None, 2200, 512),
+    'vas2': ('ceramic_vase_04', None, 1200, 256),
 }
 
 def gambar_dari(soket):
@@ -33,23 +41,7 @@ def gambar_dari(soket):
         antre += [l.from_node for i in n.inputs for l in i.links]
     return None
 
-def piksel(img, u):
-    k = img.copy()
-    k.scale(u, u)
-    a = np.empty(u * u * 4, 'f4')
-    k.pixels.foreach_get(a)
-    return a.reshape(u, u, 4)
-
-bagian, biner, geser = [], [], 0
-def tambah(a):
-    global geser
-    b = a.tobytes()
-    b += b'\0' * (-len(b) % 4)
-    biner.append(b)
-    di = geser
-    geser += len(b)
-    return di
-
+w = Wadah()
 for nama, (model, pilih, batas, u) in DAFTAR.items():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.abspath(f'{SUMBER}/{model}/{model}.gltf'))
@@ -65,6 +57,9 @@ for nama, (model, pilih, batas, u) in DAFTAR.items():
     if len(obs) > 1:
         bpy.ops.object.join()
     o = bpy.context.view_layer.objects.active
+    if nama == 'kursilipat':
+        o.rotation_mode = 'XYZ'
+        o.rotation_euler = (0, 0, 0)  # di sumbernya berdiri miring
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True) if not o.parent else None
     total = sum(len(p.vertices) - 2 for p in o.data.polygons)
     if total > batas:
@@ -78,9 +73,7 @@ for nama, (model, pilih, batas, u) in DAFTAR.items():
     nor = np.array([l.vector[:] for l in me.corner_normals], 'f4') @ mw[:3, :3].T
     nor /= np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-9)
     uv = np.array([d.uv[:] for d in me.uv_layers[0].data], 'f4')
-    # Sumbu Blender (z ke atas) ke sumbu web (y ke atas).
-    tukar = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1)
-    co, nor = tukar(co), tukar(nor)
+    co, nor = ke_web(co), ke_web(nor)
     tengah = (co.min(0) + co.max(0)) / 2
     co -= [tengah[0], co[:, 1].min(), tengah[2]]
     for i, mat in enumerate(me.materials):
@@ -99,35 +92,11 @@ for nama, (model, pilih, batas, u) in DAFTAR.items():
             al = piksel(alfa, u)
             a[..., 3] = al[..., 3] if alfa == dasar else al[..., 0]
             tembus = bool((a[..., 3] < .5).mean() > .02)
-        g = bpy.data.images.new(kunci, u, u, alpha=tembus)
-        g.pixels.foreach_set(np.ascontiguousarray(np.clip(a, 0, 1), 'f4').ravel())
-        g.file_format = 'WEBP'
-        g.filepath_raw = f'{KELUAR}/benda/{kunci}.webp'
-        g.save(quality=82)
+        w.gambar(kunci, a, tembus)
         loops = np.array([t.loops for t in tri]).ravel()
         vert = np.array([t.vertices for t in tri]).ravel()
-        isi = np.concatenate([co[vert], nor[loops], uv[loops]], 1)
-        # Titik yang sama dipakai bersama.
-        unik, pertama, indeks = np.unique(np.round(isi, 4), axis=0, return_index=True, return_inverse=True)
-        isi = isi[pertama]
-        indeks = indeks.ravel()
-        assert len(isi) < 65536, kunci
-        lo, hi = isi[:, :3].min(0), isi[:, :3].max(0)
-        ulo, uhi = isi[:, 6:].min(0), isi[:, 6:].max(0)
-        pos = ((isi[:, :3] - lo) / np.maximum(hi - lo, 1e-6) * 65535 + .5).astype('u2')
-        tex = ((isi[:, 6:] - ulo) / np.maximum(uhi - ulo, 1e-6) * 65535 + .5).astype('u2')
-        # Warna rata-rata per titik (dalam warna linear), dipakai Blender menghitung pantulan cahaya.
-        px = np.clip((np.mod(isi[:, 6:], 1) * u).astype(int), 0, u - 1)
-        srgb = a[px[:, 1], px[:, 0], :3]
-        warna = (np.where(srgb <= .04045, srgb / 12.92, ((srgb + .055) / 1.055) ** 2.4) * 255 + .5).astype('u1')
-        bagian.append({'kunci': kunci, 'model': nama, 'n': len(isi), 'i': len(indeks), 'tembus': tembus,
-                       'lo': lo.tolist(), 'hi': hi.tolist(), 'ulo': ulo.tolist(), 'uhi': uhi.tolist(),
-                       'pos': tambah(pos), 'nor': tambah(np.clip(np.round(isi[:, 3:6] * 127), -127, 127).astype('i1')),
-                       'uv': tambah(tex), 'warna': tambah(warna), 'indeks': tambah(indeks.astype('u2'))})
-        print('BAGIAN', kunci, len(tri), 'segitiga', len(isi), 'titik', 'tembus' if tembus else '')
+        w.bentuk(kunci, nama, co[vert], nor[loops], uv[loops], a, tembus)
     ukuran = co.max(0) - co.min(0)
     print('UKURAN', nama, [round(float(x), 2) for x in ukuran])
 
-json.dump(bagian, open(KELUAR + '/benda.json', 'w'), separators=(',', ':'))
-open(KELUAR + '/benda.dat', 'wb').write(gzip.compress(b''.join(biner), 9, mtime=0))
-print('BERKAS', os.path.getsize(KELUAR + '/benda.dat') // 1024, 'KB')
+w.simpan('benda')

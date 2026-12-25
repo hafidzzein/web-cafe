@@ -4,7 +4,7 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 const K = '.superpowers/link';
 execSync(`npx vite build --base ./ --outDir ${K} --emptyOutDir --logLevel warn`, { stdio: 'inherit' });
-for (const n of ['titik', 'benda']) {
+for (const n of ['titik', 'benda', 'orang']) {
   writeFileSync(`${K}/ruang/${n}.txt`, readFileSync(`${K}/ruang/${n}.dat`).toString('base64'));
   rmSync(`${K}/ruang/${n}.dat`);
 }

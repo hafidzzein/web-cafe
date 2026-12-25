@@ -1,15 +1,36 @@
 /* Info: foto di samping teks di layar lebar, di bawahnya di HP. */
-.info-dua { display: grid; gap: 1.5rem clamp(2rem, 5vw, 4rem); align-items: center; }
+.info-dua { display: grid; gap: 1.75rem clamp(2rem, 5vw, 4.5rem); align-items: center; }
 .info-dua > * { min-width: 0; }
 .info-dua figure { margin: 0; }
-.info-dua img { display: block; width: 100%; height: auto; border-radius: 10px; }
-.info-dua figcaption { margin-top: .5rem; color: var(--sekunder); font-size: .95rem; }
+.info-dua img { display: block; width: 100%; height: auto; border-radius: 20px; }
+.info-dua figcaption { margin-top: .6rem; color: var(--sekunder); font-size: .95rem; }
 .info-dua .aksi { margin-bottom: 0; }
-h1 + .info-dua { margin-top: 1.5rem; }
-.ajak-meja { padding: clamp(1.75rem, 5vw, 3rem); text-align: center; }
+.awal-halaman + .info-dua { margin-top: clamp(2rem, 5vw, 3.5rem); }
+section > h2 { margin-bottom: 1.25rem; }
+
+.aturan { overflow: hidden; }
+.aturan thead th { color: var(--sekunder); font-size: .95rem; font-weight: 600; }
+.aturan :is(th, td) { padding: .85rem clamp(1rem, 3vw, 1.75rem); }
+.aturan th:first-child { width: 38%; }
+
+.fasilitas { margin: 0; padding: 0; list-style: none; }
+.fasilitas li { display: flex; gap: .9rem; padding-block: .55rem; border-top: 1px solid var(--garis); }
+.fasilitas li:first-child { border-top: 0; }
+.fasilitas li::before { content: ''; flex: none; width: .4rem; height: .75rem; margin: .4rem .2rem 0; border: solid var(--aksen); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+
+.kunjungan, .tanya { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; padding: 0; }
+.kunjungan .panel, .tanya .panel { padding: 1.25rem 1.4rem; }
+.kunjungan dt { color: var(--aksen); font-size: .95rem; }
+.kunjungan dd { margin: .15rem 0 0; }
+.tanya { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.tanya p { margin: 0; }
+
+.ajak-meja { padding: clamp(2.25rem, 6vw, 4.5rem) 1.25rem; border-radius: 24px; text-align: center; }
+.ajak-meja h2 { font-size: clamp(2.6rem, 6vw, 4rem); }
 .ajak-meja p { margin-inline: auto; }
 .ajak-meja .aksi { justify-content: center; margin-bottom: 0; }
 @media (min-width: 860px) {
-  .info-dua { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+  .info-dua { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+  .info-dua.terbalik { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
   .info-dua.terbalik figure { order: -1; }
 }

@@ -78,9 +78,3 @@ function mampir(c: Cafe): string {
 export function bagianMenu(c: Cafe, d: Denah, m: ItemMenu[]): { atas: string; bawah: string } {
   return { atas: pembuka(c, m) + pita(m) + cerita(c, d), bawah: pilihan(m) + suasana() + mampir(c) };
 }
-
-export function kakiMenu(c: Cafe): string {
-  const tautan = [['/', 'Beranda'], ['/meja/', 'Cari meja'], ['/info/', 'Info']];
-  return `<footer class="kaki"><p class="kaki-nama">${duaWarna(c.nama)}</p>`
-    + `<nav aria-label="Kaki halaman">${tautan.map(([h, t]) => `<a href="${alamat(h)}">${t}</a>`).join('')}<a href="#isi">Kembali ke atas</a></nav></footer>`;
-}

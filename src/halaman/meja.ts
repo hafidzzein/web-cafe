@@ -29,7 +29,7 @@ function namaSyarat(s: Syarat): string {
 function itemDaftar(m: Meja, terpilih: boolean): string {
   const colokan = m.colokan > 0 ? `${m.colokan} colokan` : 'tanpa colokan';
   return `<li><button type="button" data-pilih="${m.id}"${terpilih ? ' aria-current="true"' : ''}>`
-    + `Meja ${m.id}, ${NAMA_ZONA[m.zona]}, ${jumlahKursi(m)} kursi, ${colokan}</button></li>`;
+    + `<b>Meja ${m.id}</b><span class="tersembunyi">, </span><span>${NAMA_ZONA[m.zona]}, ${jumlahKursi(m)} kursi, ${colokan}</span></button></li>`;
 }
 
 function kerangkaHalaman(contoh: string): string {
@@ -37,8 +37,8 @@ function kerangkaHalaman(contoh: string): string {
     `<div class="kelompok" role="group" aria-labelledby="kelompok-${i}"><p id="kelompok-${i}">${judul}</p><div class="pilihan">`
     + pilihan.map(([s, teks]) => `<button type="button" data-kunci="${s.kunci}" data-nilai="${s.nilai}">${teks}</button>`).join('')
     + '</div></div>').join('');
-  return '<h1>Cari meja</h1><div class="cari">'
-    + `<div class="saring">${saring}</div>`
+  return '<div class="awal-halaman"><h1>Cari <em>meja</em></h1><p>Saring sesuai jumlah orang dan cara kerjamu, lalu klik mejanya di denah.</p></div><div class="cari">'
+    + `<div class="saring panel">${saring}</div>`
     + `<section class="area-denah" aria-labelledby="judul-denah"><h2 id="judul-denah">Denah konsep${contoh}</h2>`
     + `<div class="lantai-pilih" role="group" aria-label="Lantai">${LANTAI.map(n => `<button type="button" data-lantai="${n}"></button>`).join('')}</div>`
     + '<p class="jumlah" aria-live="polite"></p><div id="kosong"></div>'

@@ -1,13 +1,12 @@
 import { expect, test } from 'vitest';
 import { cafe, denah, menu } from '../src/data';
 import { isiMenu } from '../src/halaman/menu';
-import { bagianMenu, kakiMenu } from '../src/halaman/menuCerita';
+import { bagianMenu } from '../src/halaman/menuCerita';
 
 const pasang = (c = cafe, m = menu) => {
   document.body.innerHTML = '<main></main>';
   const main = document.querySelector('main')!;
   isiMenu(main, m, bagianMenu(c, denah, m));
-  main.insertAdjacentHTML('afterend', kakiMenu(c));
   return main;
 };
 

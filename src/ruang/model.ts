@@ -1,4 +1,4 @@
-// Benda hasil pindaian (Poly Haven, CC0). Berkasnya dibuat oleh alat/model.py.
+// Benda hasil pindaian (Poly Haven, CC0) dan orang (Microsoft Rocketbox, MIT). Berkasnya dibuat oleh alat/model.py dan alat/orang.py.
 import { alamat } from '../lib/alamat';
 import { ambilBiner } from './biner';
 import { BufferAttribute, BufferGeometry, SRGBColorSpace, type Texture } from 'three';
@@ -33,11 +33,8 @@ export async function muatBenda(ringan = false): Promise<Benda> {
     if (!r.ok) throw new Error(`${nama}: ${r.status}`);
     return r;
   });
-  const [info, isi] = await Promise.all([
-    ambil('benda.json').then(r => r.json() as Promise<InfoBagian[]>),
-    ambilBiner('benda.dat'),
-  ]);
-  const benda = uraiBenda(info, isi);
+  const kemasan = await Promise.all(['benda', 'orang'].map(async nama => uraiBenda(...await Promise.all([ambil(`${nama}.json`).then(r => r.json() as Promise<InfoBagian[]>), ambilBiner(`${nama}.dat`)]))));
+  const benda: Benda = Object.assign({}, ...kemasan);
   await Promise.all(Object.values(benda).flat().map(async b => {
     b.peta = await muatGambar(alamat(`/ruang/benda/${b.kunci}.webp`), ringan ? 256 : undefined);
     b.peta.colorSpace = SRGBColorSpace;

@@ -1,20 +1,25 @@
 import { CapsuleGeometry, ConeGeometry, type Group, Matrix4, type Mesh, Quaternion, SphereGeometry, Vector3 } from 'three';
-import type { Denah, Sisi } from '../data/tipe';
+import type { Denah, Meja, Sisi } from '../data/tipe';
 import { posisiKursi } from '../lib/meja';
 import { TINGGI } from './bangunan';
 import { pandanganTur } from './jalur';
 import { letak, Pahat } from './pahat';
+import { taruh } from './perabot';
 
+type Sikap = 'ketik' | 'baca' | 'barista';
 /** Orang di dalam ruang. `putar` = arah hadap, 0 menghadap +z. */
-export interface Orang { lantai: 1 | 2; x: number; y: number; putar: number; berdiri: boolean; ragam: number }
+export interface Orang { lantai: 1 | 2; x: number; y: number; putar: number; berdiri: boolean; ragam: number; sikap: Sikap }
 
 /** Arah hadap kursi di tiap sisi meja. */
 export const HADAP: Record<Sisi, number> = { atas: 0, bawah: Math.PI, kiri: Math.PI / 2, kanan: -Math.PI / 2 };
 
+/** Yang di depannya ada laptop mengetik, sisanya membaca atau minum. Polanya sama dengan barang di meja (benda.ts). */
+const sikapDi = (m: Meja, i: number): Sikap => (m.zona !== 'teras' && (m.zona === 'bilik' || (m.id * 7 + i * 3) % 5 < 3) ? 'ketik' : 'baca');
+
 /** Kira-kira sepertiga kursi terisi. Polanya tetap dari nomor meja, jadi tidak berubah tiap dimuat. */
 export function tempatOrang(d: Denah): Orang[] {
   const hasil: Orang[] = d.meja.filter(m => m.zona !== 'baca').flatMap(m => posisiKursi(m).flatMap((k, i) =>
-    (m.id * 7 + i * 11) % 10 < 3 ? [{ lantai: m.lantai, x: k.x, y: k.y, putar: HADAP[k.sisi], berdiri: false, ragam: m.id + i * 5 }] : []));
+    (m.id * 7 + i * 11) % 10 < 3 ? [{ lantai: m.lantai, x: k.x, y: k.y, putar: HADAP[k.sisi], berdiri: false, ragam: m.id + i * 5, sikap: sikapDi(m, i) }] : []));
   // Kursi yang dilewati kamera tur dibiarkan kosong, lebih lega lagi di tempat kameranya berhenti.
   for (let i = 90; i < 880; i++) {
     const s = i / 100, jarak = i % 100 ? 0.6 : 2.2, { mata } = pandanganTur(s), lantai = mata.y > TINGGI + 0.4 ? 2 : 1;
@@ -23,7 +28,7 @@ export function tempatOrang(d: Denah): Orang[] {
   }
   // Barista di belakang bar, menghadap ruang.
   const bar = d.lantai.find(l => l.nomor === 1)?.bar;
-  if (bar) hasil.push({ lantai: 1, x: bar.x - 0.35, y: bar.y + 2, putar: Math.PI / 2, berdiri: true, ragam: 3 });
+  if (bar) hasil.push({ lantai: 1, x: bar.x - 0.35, y: bar.y + 2, putar: Math.PI / 2, berdiri: true, ragam: 3, sikap: 'barista' });
   return hasil;
 }
 
@@ -32,6 +37,7 @@ const KULIT = ['#c58c63', '#a8714c', '#d9a57c'];
 const CELANA = ['#2f3a4a', '#4b4038', '#59636b'];
 const RAMBUT = ['#241914', '#3a2720'];
 
+/** Sosok sederhana, dipakai hanya kalau berkas orang tidak bisa dimuat. */
 function sosok(o: Orang): Pahat {
   const p = new Pahat(), n = o.ragam, baju = BAJU[n % 7], kulit = KULIT[n % 3], celana = CELANA[n % 3], kerudung = n % 4 === 1;
   const ruas = (warna: string, a: [number, number, number], b: [number, number, number], r: number) => {
@@ -71,8 +77,12 @@ function sosok(o: Orang): Pahat {
 }
 
 export function pahatOrang(d: Denah, lantai: 1 | 2): Pahat {
-  const p = new Pahat();
-  for (const o of tempatOrang(d)) if (o.lantai === lantai) p.tempel(sosok(o), letak(o.x, 0, o.y, o.putar));
+  const p = new Pahat(), urut: Record<Sikap, number> = { ketik: 0, baca: 0, barista: 0 }, macam = { ketik: 5, baca: 3 };
+  // Digilir, supaya dua orang yang sama tidak duduk berdekatan.
+  for (const o of tempatOrang(d)) {
+    const nama = o.sikap === 'barista' ? 'barista' : `${o.sikap}${urut[o.sikap]++ % macam[o.sikap] + 1}`;
+    if (o.lantai === lantai && !taruh(p, nama, o.x, 0, o.y, o.putar)) p.tempel(sosok(o), letak(o.x, 0, o.y, o.putar));
+  }
   return p;
 }
 

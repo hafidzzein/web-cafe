@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { uraiBenda, type Benda } from '../src/ruang/model';
 
-export function bacaBenda(): Benda {
-  const isi = gunzipSync(readFileSync('public/ruang/benda.dat'));
-  return uraiBenda(JSON.parse(readFileSync('public/ruang/benda.json', 'utf8')), isi.buffer.slice(isi.byteOffset, isi.byteOffset + isi.byteLength));
-}
+const baca = (nama: string): Benda => {
+  const isi = gunzipSync(readFileSync(`public/ruang/${nama}.dat`));
+  return uraiBenda(JSON.parse(readFileSync(`public/ruang/${nama}.json`, 'utf8')), isi.buffer.slice(isi.byteOffset, isi.byteOffset + isi.byteLength));
+};
+export const bacaBenda = (): Benda => ({ ...baca('benda'), ...baca('orang') });

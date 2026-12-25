@@ -5,15 +5,15 @@ import { buatMuatan, type Pantau } from '../lib/muatan';
 import { PLAFON } from './bangunan';
 import type { Benda } from './model';
 import { cobaLagi, muatGambar } from './muat';
-import type { Bahan, Suasana } from './pahat';
+import { TANPA_CAHAYA, type Bahan, type Suasana } from './pahat';
 
-type Nama = 'kayu' | 'kayu_n' | 'kayu_r' | 'lantai' | 'lantai_n' | 'lantai_r' | 'kulit' | 'kulit_n' | 'kulit_r' | 'kain' | 'kain_n' | 'plester' | 'plester_n' | 'paving' | 'paving_n' | 'batu' | 'ubin' | 'ubin_n' | 'daun' | 'pepaga' | 'pepaga_n';
+type Nama = 'kayu' | 'kayu_n' | 'kayu_r' | 'lantai' | 'lantai_n' | 'lantai_r' | 'kulit' | 'kulit_n' | 'kulit_r' | 'kain' | 'kain_n' | 'plester' | 'plester_n' | 'paving' | 'paving_n' | 'batu' | 'ubin' | 'ubin_n' | 'daun' | 'pepaga' | 'pepaga_n' | 'gambar';
 export type Tekstur = Record<Nama, Texture>;
 
 /** Ukuran nyata satu ulangan gambar, dalam meter. */
 const UKURAN: Record<Nama, number> = {
   kayu: 1.8, kayu_n: 1.8, kayu_r: 1.8, lantai: 1.7, lantai_n: 1.7, lantai_r: 1.7, kulit: 0.45, kulit_n: 0.45, kulit_r: 0.45,
-  kain: 0.3, kain_n: 0.3, plester: 2, plester_n: 2, paving: 1.8, paving_n: 1.8, batu: 1.4, ubin: 1, ubin_n: 1, daun: 1, pepaga: 0.45, pepaga_n: 0.45,
+  kain: 0.3, kain_n: 0.3, plester: 2, plester_n: 2, paving: 1.8, paving_n: 1.8, batu: 1.4, ubin: 1, ubin_n: 1, daun: 1, pepaga: 0.45, pepaga_n: 0.45, gambar: 1,
 };
 
 function petaDatar(): Texture {
@@ -25,7 +25,7 @@ function petaDatar(): Texture {
 /** Versi hemat tidak mengunduh peta tonjolan halus, yang nyaris tidak terlihat di layar kecil, dan mengecilkan gambar bahan. */
 export async function muatTekstur(pantau: Pantau = buatMuatan(), ringan = false): Promise<Tekstur> {
   const isi = await Promise.all((Object.keys(UKURAN) as Nama[]).map(async nama => {
-    const t = ringan && nama.endsWith('_n') ? petaDatar() : await pantau(muatGambar(alamat(`/ruang/${nama}.webp`), ringan ? 512 : undefined), 65);
+    const t = ringan && nama.endsWith('_n') ? petaDatar() : await pantau(muatGambar(alamat(`/ruang/${nama}.webp`), ringan ? (nama === 'gambar' ? 1024 : 512) : undefined), 65);
     t.wrapS = t.wrapT = RepeatWrapping;
     t.repeat.set(1 / UKURAN[nama], 1 / UKURAN[nama]);
     t.anisotropy = ringan ? 2 : 8;
@@ -83,7 +83,7 @@ export function pabrikBahan(t: Tekstur | undefined, p: Panggang | undefined, din
   const jadi = new Map<string, Material>();
   const dasar = (b: Bahan): ConstructorParameters<typeof MeshStandardMaterial>[0] => {
     const s = pindaian.get(b);
-    if (s) return { map: s.peta, vertexColors: false, roughness: 0.7, alphaTest: s.tembus ? 0.5 : 0, side: s.tembus ? DoubleSide : FrontSide };
+    if (s) return { map: s.peta, vertexColors: false, roughness: /^(ketik|baca|barista)/.test(s.kunci) ? 0.85 : 0.7, alphaTest: s.tembus ? 0.5 : 0, side: s.tembus ? DoubleSide : FrontSide };
     switch (b) {
       // Peta kekasaran dinormalkan ke rata-rata 0,5, jadi angka di sini dua kali kekasaran yang dimaksud.
       case 'kayu': return { map: t?.kayu, normalMap: t?.kayu_n, normalScale: new Vector2(0.45, 0.45), roughnessMap: t?.kayu_r, roughness: t ? 0.9 : 0.55 };
@@ -95,6 +95,9 @@ export function pabrikBahan(t: Tekstur | undefined, p: Panggang | undefined, din
       case 'kain': return { map: t?.kain, normalMap: t?.kain_n, normalScale: new Vector2(0.6, 0.6), roughness: 0.95 };
       case 'plester': return { map: t?.plester, normalMap: t?.plester_n, normalScale: new Vector2(0.6, 0.6), roughness: 0.92 };
       case 'logam': return { roughness: 0.38, metalness: 0.35 };
+      case 'baja': return { roughness: 0.3, metalness: 0.72 };
+      case 'gambar': return { map: t?.gambar, roughness: 0.75 };
+      case 'layar': return { color: '#0c0e10', emissive: '#fff', emissiveMap: t?.gambar, emissiveIntensity: t ? 0.8 : 0, roughness: 0.25 };
       case 'daun': return { map: t?.daun, alphaTest: t ? 0.4 : 0, roughness: 0.55, side: DoubleSide };
       case 'pepaga': return { map: t?.pepaga, normalMap: t?.pepaga_n, roughness: 0.95 };
       case 'nyala': return { emissive: '#ffe2ae', emissiveIntensity: 1.1 };
@@ -106,10 +109,12 @@ export function pabrikBahan(t: Tekstur | undefined, p: Panggang | undefined, din
     const ada = jadi.get(kunci);
     if (ada) return ada;
     const isi = Object.fromEntries(Object.entries(dasar(b)!).filter(([, v]) => v !== undefined));
-    const m = b === 'kaca'
+    const m = b === 'gelas'
+      ? new MeshStandardMaterial({ color: '#eef6f6', transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.1, side: DoubleSide, depthWrite: false })
+      : b === 'kaca'
       ? new MeshStandardMaterial({ color: '#8fa9b0', transparent: true, opacity: 0.07, roughness: 0.04, side: DoubleSide, depthWrite: false })
       : new MeshStandardMaterial({ vertexColors: true, ...isi });
-    const terpanggang = !!p && b !== 'kaca' && b !== 'nyala';
+    const terpanggang = !!p && !TANPA_CAHAYA.has(b);
     m.customProgramCacheKey = () => `${terpanggang ? (peta ? 'peta' : 'titik') : 'lampu'} ${dinding}`;
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, { uPolos: kendali.uPolos, uMalam: kendali.uMalam, uCampur: s === '2' ? kendali.uCampur2 : kendali.uCampur1 });

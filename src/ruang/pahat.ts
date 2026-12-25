@@ -1,10 +1,23 @@
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Euler, Group, Matrix4, Mesh, Quaternion, Vector3, type Material,
+  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Euler, Group, Matrix4, Mesh, PlaneGeometry, Quaternion, Vector3, type Material,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import lembar from './gambar.json';
 
-export type Bahan = 'polos' | 'plester' | 'kayu' | 'lantai' | 'batu' | 'ubin' | 'kain' | 'kulit' | 'paving' | 'logam' | 'kaca' | 'nyala' | 'daun' | 'pepaga' | `m:${string}`;
+export type Bahan = 'polos' | 'plester' | 'kayu' | 'lantai' | 'batu' | 'ubin' | 'kain' | 'kulit' | 'paving' | 'logam' | 'baja' | 'kaca' | 'gelas' | 'gambar' | 'layar' | 'nyala' | 'daun' | 'pepaga' | `m:${string}`;
+/** Tembus pandang atau menyala sendiri: tidak menyimpan hasil hitungan cahaya. */
+export const TANPA_CAHAYA: ReadonlySet<Bahan> = new Set<Bahan>(['kaca', 'gelas', 'nyala']);
+/** Bahan yang letak gambarnya dibawa bentuknya sendiri. */
+const GAMBAR_SENDIRI: ReadonlySet<Bahan> = new Set<Bahan>(['daun', 'gambar', 'layar']);
+
+export type NamaGambar = keyof typeof lembar.letak;
+/** Mengarahkan uv 0-1 ke satu bagian lembar gambar (alat/gambar.py). */
+export function letakGambar(uv: BufferAttribute, nama: NamaGambar): void {
+  const [L, T] = lembar.ukuran, [x, y, w, h] = lembar.letak[nama];
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + 1 + uv.getX(i) * (w - 2)) / L, 1 - (y + h - 1 - uv.getY(i) * (h - 2)) / T);
+}
+
 /** Bagian yang cahayanya dihitung bersama. */
 export type Suasana = '1' | '2' | 'luar';
 
@@ -114,7 +127,7 @@ export class Pahat {
     // Kulit pohon melingkari batang tepat satu ulangan gambar, supaya tidak ada sambungan.
     if (bahan === 'pepaga') for (let i = 0; i < n; i++) uv.setXY(i, h.attributes.uv.getX(i) * 0.45, h.attributes.uv.getY(i) * k.length());
     // Kartu ranting membawa letak gambarnya sendiri.
-    if (bahan !== 'daun') h.setAttribute('uv', uv);
+    if (!GAMBAR_SENDIRI.has(bahan)) h.setAttribute('uv', uv);
     ekstra?.(h);
     const peta = besar && !!this.atlas;
     if (peta) this.atlas!.tambah(h);
@@ -131,12 +144,21 @@ export class Pahat {
 
   kotak(bahan: Bahan, warna: string, x: number, y: number, z: number, w: number, t: number, d: number, tumpul = 0): this {
     const g = tumpul ? new RoundedBoxGeometry(w, t, d, 1, Math.min(tumpul, w / 2, t / 2, d / 2)) : new BoxGeometry(w, t, d);
-    const sisi = [w, t, d].sort((a, b) => b - a), besar = sisi[0] * sisi[1] > 0.28 && bahan !== 'kaca' && bahan !== 'nyala' && tumpul < 0.02;
+    // Layar kecil menyala: seluruh sisinya memakai gambar layar kasir, bukan seluruh lembar gambar.
+    if (bahan === 'layar') letakGambar(g.attributes.uv as BufferAttribute, 'kasir');
+    const sisi = [w, t, d].sort((a, b) => b - a), besar = sisi[0] * sisi[1] > 0.28 && !TANPA_CAHAYA.has(bahan) && !GAMBAR_SENDIRI.has(bahan) && tumpul < 0.02;
     return this.tambah(bahan, g, warna, letak(x + w / 2, y + t / 2, z + d / 2), besar);
   }
 
   tabung(bahan: Bahan, warna: string, x: number, y: number, z: number, r1: number, r2: number, t: number, sisi = 14): this {
     return this.tambah(bahan, new CylinderGeometry(r1, r2, t, sisi), warna, letak(x, y + t / 2, z));
+  }
+
+  /** Bidang bergambar, menghadap +z sebelum ditaruh. */
+  gambar(bahan: 'gambar' | 'layar', nama: NamaGambar, w: number, h: number, m: Matrix4): this {
+    const g = new PlaneGeometry(w, h);
+    letakGambar(g.attributes.uv as BufferAttribute, nama);
+    return this.tambah(bahan, g, '#fff', m);
   }
 
   /** Menempelkan semua isi pahat lain (benda kecil) di letak tertentu. */
@@ -150,9 +172,9 @@ export class Pahat {
     for (const [kunci, daftar] of this.isi) {
       const jenis = kunci.split('|')[0] as Bahan, peta = kunci.endsWith('1');
       const m = new Mesh(mergeGeometries(daftar), bahan(jenis, suasana, peta, !!opsi.dinding));
-      m.castShadow = jenis !== 'kaca' && jenis !== 'nyala';
-      m.receiveShadow = jenis !== 'kaca';
-      if (jenis === 'kaca') m.renderOrder = 2;
+      m.castShadow = !TANPA_CAHAYA.has(jenis);
+      m.receiveShadow = m.castShadow || jenis === 'nyala';
+      if (jenis === 'kaca' || jenis === 'gelas') m.renderOrder = 2;
       if (opsi.dinding) m.frustumCulled = false;
       g.add(m);
       catatan.push({ mesh: m, bahan: jenis, suasana, peta, dinding: !!opsi.dinding, atap: !!opsi.atap });
