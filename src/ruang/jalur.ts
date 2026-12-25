@@ -1,6 +1,6 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
-import type { Denah, Meja } from '../data/tipe';
-import { diDalam, dindingPenuh, jarakKeGaris, terhalang, TINGGI } from './bangunan';
+import type { Meja } from '../data/tipe';
+import { TINGGI } from './bangunan';
 
 type V = [x: number, tinggi: number, y: number];
 interface Simpul { mata: V; lihat: V; titik?: number }
@@ -101,38 +101,4 @@ export function titikTerdekat(m: Meja): number {
   const calon = m.lantai === 1 ? [1, 2, 3, 4, 5, 6] : [7, 8];
   const jarak = (i: number) => { const p = pandanganTur(i).mata; return Math.hypot(p.x - m.x - m.w / 2, p.z - m.y - m.h / 2); };
   return calon.reduce((a, b) => (jarak(b) < jarak(a) ? b : a));
-}
-
-/** Mencari tempat berdiri yang bebas dinding dan perabot, dengan pandangan ke meja. */
-export function pandanganMeja(m: Meja, d: Denah): Pandangan {
-  const pusat = { x: m.x + m.w / 2, y: m.y + m.h / 2 };
-  const dasar = m.lantai === 1 ? 0 : TINGGI;
-  const dinding = dindingPenuh(d, m.lantai);
-  const perabot = d.meja.filter(x => x.lantai === m.lantai);
-  const l = d.lantai.find(x => x.nomor === m.lantai)!;
-  const padat = [d.taman, d.tangga, ...(l.bar ? [l.bar] : []), ...(l.rak ? [l.rak] : [])];
-  // Dari arah kursi, supaya permukaan meja dan kursinya terlihat.
-  const sisi = Object.keys(m.kursi)[0];
-  const depan = m.zona === 'bilik' ? m.pintu ?? 'bawah' : sisi;
-  const arah = { bawah: Math.PI / 2, atas: -Math.PI / 2, kanan: 0, kiri: Math.PI }[depan as 'atas'];
-  let terbaik: { nilai: number; x: number; y: number } | null = null;
-  for (let i = 0; i < 48; i++) {
-    for (const r of [1.6, 1.9, 2.2, 2.6, 3]) {
-      const sudut = arah + i * Math.PI / 24;
-      const p = { x: pusat.x + Math.cos(sudut) * r, y: pusat.y + Math.sin(sudut) * r };
-      if (p.x < 0.3 || p.y < 0.3 || p.x > l.w - 0.3 || p.y > l.h - 0.3) continue;
-      if (terhalang(p, pusat, dinding) || dinding.some(g => jarakKeGaris(p, g) < 0.25)) continue;
-      if (padat.some(k => diDalam(p, k, 0.25))) continue;
-      if (perabot.some(k => k.zona === 'bilik' && k !== m && diDalam(p, k, 0.1))) continue;
-      const diAtas = perabot.some(k => k !== m && diDalam(p, k, 0.3));
-      const beda = Math.abs(Math.atan2(Math.sin(sudut - arah), Math.cos(sudut - arah)));
-      const nilai = Math.abs(beda - 0.6) + Math.abs(r - 2.2) * 0.5 + (diAtas ? 1.5 : 0);
-      if (!terbaik || nilai < terbaik.nilai) terbaik = { nilai, ...p };
-    }
-  }
-  if (!terbaik) throw new Error(`Meja ${m.id}: tidak ada tempat kamera yang bebas`);
-  return {
-    mata: new Vector3(terbaik.x, dasar + 1.75, terbaik.y),
-    lihat: new Vector3(pusat.x, dasar + 0.72, pusat.y),
-  };
 }

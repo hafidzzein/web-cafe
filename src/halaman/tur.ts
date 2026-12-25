@@ -1,9 +1,11 @@
 import { alamat } from '../lib/alamat';
-import type { Denah } from '../data/tipe';
+import type { Denah, Meja } from '../data/tipe';
+import { jumlahKursi } from '../lib/meja';
 import { ingatLambat } from '../lib/perangkat';
-import { kartuMeja } from '../tampilan/kartuMeja';
+import { kartuDuduk, letakKursi } from '../tampilan/kartuDuduk';
 import { pasangLayarMuat } from '../tampilan/layarMuat';
 import { pilihLabel, type LabelRuang } from '../ruang/label';
+import type { Arah } from '../ruang/duduk';
 import type { Panggung, Tanda } from '../ruang/panggung';
 
 const KUNCI = 'pembuka-sudah';
@@ -60,10 +62,12 @@ export async function nyalakanTur(main: HTMLElement, d: Denah, hemat = false): P
 
   let panggung: Panggung;
   let titikTerdekat: typeof import('../ruang/jalur').titikTerdekat;
+  let kursiTerbaik: typeof import('../ruang/duduk').kursiTerbaik;
   try {
-    const [a, b] = await Promise.all([import('../ruang/panggung'), import('../ruang/jalur')]);
+    const [a, b, c] = await Promise.all([import('../ruang/panggung'), import('../ruang/jalur'), import('../ruang/duduk')]);
+    kursiTerbaik = c.kursiTerbaik;
     titikTerdekat = b.titikTerdekat;
-    panggung = await a.Panggung.buat(kanvas, d, { onTanda: pasangTanda, onLabel: pasangLabel, onGagal: matikan, onLambat: tawarkanRingan, tepiTeks, hemat }, muat.maju);
+    panggung = await a.Panggung.buat(kanvas, d, { onTanda: pasangTanda, onLabel: pasangLabel, onArah: tandaiArah, onGagal: matikan, onLambat: tawarkanRingan, tepiTeks, hemat }, muat.maju);
   } catch (e) {
     console.warn('Ruang 3D tidak bisa dibuka, memakai denah 2D.', e);
     matikan();
@@ -136,44 +140,111 @@ export async function nyalakanTur(main: HTMLElement, d: Denah, hemat = false): P
 
   // Pindah tempat yang tidak bisa dijalani: layar dipudarkan sebentar.
   let pudar = 0;
+  const antre: (() => void)[] = [];
   function pindah(kerja: () => void): void {
     clearTimeout(pudar);
     if (diam) { kerja(); return; }
     wadah.classList.add('pudar');
-    pudar = window.setTimeout(() => { kerja(); wadah.classList.remove('pudar'); }, 220);
+    // Pindah lagi sebelum pudarnya selesai tidak membatalkan yang pertama.
+    antre.push(kerja);
+    pudar = window.setTimeout(() => { for (const k of antre.splice(0)) k(); wadah.classList.remove('pudar'); }, 220);
   }
 
-  // ---------- Kartu meja ----------
+  // ---------- Duduk di meja ----------
   // Halaman juga bergeser sendiri saat huruf dan gambar selesai dimuat; itu tidak boleh menutup kartu.
   let digulir = false;
   const tandai = () => { digulir = true; };
   for (const e of ['wheel', 'touchmove', 'pointerdown']) addEventListener(e, tandai, { passive: true, capture: true });
   addEventListener('keydown', e => { if (/^(Arrow|Page|Home|End| )/.test(e.key)) tandai(); });
-  let mejaKini: number | null = null, scrollBuka = 0, asal: HTMLElement | null = null;
-  function bukaMeja(id: number, langsung = false): void {
+  let mejaKini: Meja | null = null, kursiKini = 0, scrollBuka = 0, asal: HTMLElement | null = null;
+  function bukaMeja(id: number, langsung = false, kursi: number | null = null): void {
     const m = d.meja.find(x => x.id === id)!;
-    asal = document.activeElement as HTMLElement | null;
-    mejaKini = id;
+    const pindahan = !!mejaKini;
+    if (!pindahan) asal = document.activeElement as HTMLElement | null;
+    mejaKini = m;
+    kursiKini = kursi ?? kursiTerbaik(m, d);
     scrollBuka = scrollY;
     digulir = false;
-    kartu.innerHTML = kartuMeja(m, true) + `<p class="aksi"><button type="button" class="tombol" data-tutup>Kembali ke tur</button><a href="${alamat(`/meja/?${m.lantai === 2 ? 'lantai=2&' : ''}meja=${id}`)}">Lihat di denah</a></p>`;
+    kartu.innerHTML = kartuDuduk(m, kursiKini);
     kartu.hidden = false;
     akar.classList.add('lihat-meja');
-    if (langsung) panggung.keMeja(m, true);
-    else if (panggung.perluPindah(m)) pindah(() => { if (mejaKini === id) panggung.keMeja(m, true); });
-    else panggung.keMeja(m);
+    if (langsung) panggung.keMeja(m, kursiKini, true);
+    else if (pindahan || panggung.perluPindah(m, kursiKini)) pindahKursi();
+    else panggung.keMeja(m, kursiKini);
     kartu.focus({ preventScroll: true });
   }
+  const pindahKursi = () => pindah(() => { if (mejaKini) panggung.keMeja(mejaKini, kursiKini, true); });
   function tutupMeja(kembalikanFokus = true): void {
-    if (mejaKini === null) return;
+    if (!mejaKini) return;
+    const terputus = panggung.perluPindah(mejaKini, kursiKini);
     mejaKini = null;
     kartu.hidden = true;
     akar.classList.remove('lihat-meja');
-    panggung.keMeja(null);
+    if (terputus) pindah(() => { if (!mejaKini) panggung.keMeja(null, 0, true); }); else panggung.keMeja(null);
     if (new URLSearchParams(location.search).has('meja')) history.replaceState(null, '', location.pathname);
     if (kembalikanFokus) (asal?.isConnected && !asal.hidden ? asal : wadah).focus({ preventScroll: true });
   }
-  kartu.addEventListener('click', e => { if ((e.target as Element).closest('[data-tutup]')) tutupMeja(); });
+  function tandaiArah(arah: Arah): void {
+    for (const b of kartu.querySelectorAll<HTMLElement>('[data-arah]')) b.setAttribute('aria-pressed', String(b.dataset.arah === arah));
+  }
+  kartu.addEventListener('click', e => {
+    const b = (e.target as Element).closest<HTMLElement>('button');
+    if (!b || !mejaKini) return;
+    if (b.dataset.tutup !== undefined) tutupMeja();
+    else if (b.dataset.arah) panggung.lihatKe(b.dataset.arah as Arah);
+    else if (b.dataset.kursi !== undefined) {
+      kursiKini = (kursiKini + 1) % jumlahKursi(mejaKini);
+      kartu.querySelector('[data-letak]')!.textContent = letakKursi(mejaKini, kursiKini);
+      pindahKursi();
+    }
+  });
+
+  // Geser gambar untuk menoleh: gambarnya ikut ditarik, jadi geser ke kanan berarti menoleh ke kiri.
+  let jari: { id: number; x: number; y: number; jauh: number } | null = null;
+  wadah.addEventListener('pointerdown', e => {
+    if ((jari && jari.id !== e.pointerId) || e.button !== 0 || (e.target as Element).closest('button, a, #kartu-3d')) return;
+    jari = { id: e.pointerId, x: e.clientX, y: e.clientY, jauh: 0 };
+    if (!mejaKini) return;
+    wadah.setPointerCapture(e.pointerId);
+    wadah.classList.add('digeser');
+  });
+  wadah.addEventListener('pointermove', e => {
+    // Tombol tetikus dilepas di luar gambar.
+    if (jari && !e.buttons) jari = null;
+    if (e.pointerId !== jari?.id) {
+      if (!jari && e.pointerType === 'mouse') wadah.classList.toggle('bisa-duduk', !!kursiDi(e));
+      return;
+    }
+    jari.jauh += Math.abs(e.clientX - jari.x) + Math.abs(e.clientY - jari.y);
+    // Layar HP sempit, jadi satu geseran memutar lebih jauh.
+    const tiapPiksel = e.pointerType === 'mouse' ? 0.0035 : 0.0065;
+    if (mejaKini) panggung.menoleh((e.clientX - jari.x) * tiapPiksel, (e.clientY - jari.y) * tiapPiksel, true);
+    jari.x = e.clientX;
+    jari.y = e.clientY;
+  });
+  // Klik tanpa menggeser: duduk di kursi atau meja yang diklik.
+  const kursiDi = (e: PointerEvent) => {
+    if ((e.target as Element).closest('button, a, #kartu-3d, .titik-tur')) return null;
+    const k = wadah.getBoundingClientRect();
+    return panggung.kursiDi(e.clientX - k.left, e.clientY - k.top);
+  };
+  wadah.addEventListener('pointerup', e => {
+    if (e.pointerId !== jari?.id || jari.jauh > 8) return;
+    const kena = kursiDi(e);
+    if (!kena || (kena.meja === mejaKini && (kena.kursi ?? kursiKini) === kursiKini)) return;
+    wadah.classList.remove('bisa-duduk');
+    bukaMeja(kena.meja.id, false, kena.kursi);
+  });
+  for (const akhir of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) wadah.addEventListener(akhir, e => {
+    if (e.pointerId === jari?.id) { jari = null; wadah.classList.remove('digeser'); }
+  });
+  const PANAH: Record<string, [number, number]> = { ArrowLeft: [0.26, 0], ArrowRight: [-0.26, 0], ArrowUp: [0, 0.2], ArrowDown: [0, -0.2] };
+  addEventListener('keydown', e => {
+    const p = PANAH[e.key];
+    if (!mejaKini || !p || e.ctrlKey || e.altKey || e.metaKey || !(wadah.contains(document.activeElement) || document.activeElement === document.body)) return;
+    e.preventDefault();
+    panggung.menoleh(...p);
+  });
   addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     if (akar.classList.contains('pembuka-jalan')) panggung.lewati(); else tutupMeja();
@@ -204,7 +275,7 @@ export async function nyalakanTur(main: HTMLElement, d: Denah, hemat = false): P
   }
   addEventListener('scroll', () => {
     if (akar.classList.contains('pembuka-jalan') && scrollY > 8) panggung.lewati();
-    if (mejaKini !== null && digulir && Math.abs(scrollY - scrollBuka) > 60) tutupMeja(false);
+    if (mejaKini && digulir && Math.abs(scrollY - scrollBuka) > 60) tutupMeja(false);
     ikuti();
   }, { passive: true });
 

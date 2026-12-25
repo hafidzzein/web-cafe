@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { denah } from '../src/data';
 import { celahPintu, diDalam, dindingPenuh, jarakKeGaris, lubangi, terhalang, TINGGI } from '../src/ruang/bangunan';
-import { JUMLAH_TITIK, pandanganMeja, pandanganTur, titikTerdekat } from '../src/ruang/jalur';
+import { JUMLAH_TITIK, pandanganTur, titikTerdekat } from '../src/ruang/jalur';
 
 const luas = (k: { w: number; h: number }[]) => k.reduce((n, a) => n + a.w * a.h, 0);
 
@@ -43,11 +43,8 @@ test('kamera tur tidak menembus dinding, lantai, atau perabot', () => {
   }
   expect(masalah).toEqual([]);
 });
-test('semua meja punya sudut kamera yang bebas', () => {
+test('meja dibuka dari titik tur di lantai yang sama', () => {
   for (const m of denah.meja) {
-    const { mata } = pandanganMeja(m, denah), p = { x: mata.x, y: mata.z };
-    expect(terhalang(p, { x: m.x + m.w / 2, y: m.y + m.h / 2 }, dindingPenuh(denah, m.lantai)), `meja ${m.id}`).toBe(false);
-    expect(diDalam(p, denah.taman), `meja ${m.id}`).toBe(false);
     expect(pandanganTur(titikTerdekat(m)).mata.y > TINGGI).toBe(m.lantai === 2);
   }
 });

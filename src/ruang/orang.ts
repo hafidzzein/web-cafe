@@ -1,4 +1,4 @@
-import { CapsuleGeometry, ConeGeometry, Matrix4, Quaternion, SphereGeometry, Vector3 } from 'three';
+import { CapsuleGeometry, ConeGeometry, type Group, Matrix4, type Mesh, Quaternion, SphereGeometry, Vector3 } from 'three';
 import type { Denah, Sisi } from '../data/tipe';
 import { posisiKursi } from '../lib/meja';
 import { TINGGI } from './bangunan';
@@ -8,7 +8,8 @@ import { letak, Pahat } from './pahat';
 /** Orang di dalam ruang. `putar` = arah hadap, 0 menghadap +z. */
 export interface Orang { lantai: 1 | 2; x: number; y: number; putar: number; berdiri: boolean; ragam: number }
 
-const HADAP: Record<Sisi, number> = { atas: 0, bawah: Math.PI, kiri: Math.PI / 2, kanan: -Math.PI / 2 };
+/** Arah hadap kursi di tiap sisi meja. */
+export const HADAP: Record<Sisi, number> = { atas: 0, bawah: Math.PI, kiri: Math.PI / 2, kanan: -Math.PI / 2 };
 
 /** Kira-kira sepertiga kursi terisi. Polanya tetap dari nomor meja, jadi tidak berubah tiap dimuat. */
 export function tempatOrang(d: Denah): Orang[] {
@@ -73,4 +74,23 @@ export function pahatOrang(d: Denah, lantai: 1 | 2): Pahat {
   const p = new Pahat();
   for (const o of tempatOrang(d)) if (o.lantai === lantai) p.tempel(sosok(o), letak(o.x, 0, o.y, o.putar));
   return p;
+}
+
+/** Menyembunyikan orang di satu kursi supaya pengunjung bisa duduk di situ. `null` mengembalikan semuanya. */
+export function kosongkanKursi(grup: Group, d: Denah, lantai: 1 | 2, kursi: { x: number; y: number } | null): void {
+  const daftar = tempatOrang(d).filter(o => o.lantai === lantai);
+  const pergi = kursi ? daftar.findIndex(o => Math.hypot(o.x - kursi.x, o.y - kursi.y) < 0.1) : -1;
+  if (pergi < 0 && !grup.userData.dikosongkan) return;
+  grup.userData.dikosongkan = pergi >= 0;
+  for (const { geometry: g } of grup.children as Mesh[]) {
+    const p = g.attributes.position, asli = (g.userData.asli ??= p.array.slice()) as Float32Array;
+    p.array.set(asli);
+    if (pergi >= 0) for (let i = 0; i < p.count; i++) {
+      // Semua orang satu bentuk gabungan: tiap titik milik orang terdekatnya.
+      let milik = 0, dekat = Infinity;
+      daftar.forEach((o, j) => { const q = Math.hypot(p.getX(i) - o.x, p.getZ(i) - o.y); if (q < dekat) { dekat = q; milik = j; } });
+      if (milik === pergi) p.setXYZ(i, 0, -9, 0);
+    }
+    p.needsUpdate = true;
+  }
 }

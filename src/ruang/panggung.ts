@@ -5,15 +5,17 @@ import {
   BackSide, MeshBasicMaterial,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import type { Denah, Meja } from '../data/tipe';
+import type { Denah, Kotak, Meja } from '../data/tipe';
 import { buatMuatan } from '../lib/muatan';
 import { kendali, muatPanggang, muatTekstur, type Panggang, type Tekstur } from './bahan';
 import { bangunRuang, type Ruang } from './benda';
 import { muatBenda, type Benda } from './model';
 import { muatGambar } from './muat';
-import { dindingPenuh, terhalang, TINGGI } from './bangunan';
+import { dindingPenuh, jarakKeGaris, terhalang, TINGGI } from './bangunan';
 import { labelRuang, type LabelRuang } from './label';
-import { bingkaiAwal, lantaiTitik, pandanganMeja, pandanganTur, type Pandangan } from './jalur';
+import { arahKini, batasiTunduk, kursiKena, kursiMeja, pandangKe, putarTerdekat, titikLihat, type Arah, type Duduk, type Pandang } from './duduk';
+import { bingkaiAwal, lantaiTitik, pandanganTur, type Pandangan } from './jalur';
+import { kosongkanKursi, tempatOrang } from './orang';
 
 export interface Tanda { meja: Meja; x: number; y: number }
 export interface OpsiPanggung {
@@ -21,6 +23,8 @@ export interface OpsiPanggung {
   onTanda: (tanda: Tanda[]) => void;
   /** Nama area dan titiknya di layar. Kosong kecuali di pandangan atas. */
   onLabel?: (label: LabelRuang[]) => void;
+  /** Arah yang sedang dilihat dari kursi, dipanggil saat berubah. */
+  onArah?: (arah: Arah) => void;
   onGagal: () => void;
   /** Dipanggil sekali kalau gambar tetap tersendat di mutu paling rendah. */
   onLambat?: () => void;
@@ -58,8 +62,12 @@ export class Panggung {
   private target = 0;
   private s = 0;
   private meja: Meja | null = null;
-  private dekat = 0;                       // 0 = jalur tur, 1 = di dekat meja
-  private pandangMeja: Pandangan | null = null;
+  private dekat = 0;                       // 0 = jalur tur, 1 = duduk di kursi
+  private duduk: Duduk | null = null;
+  private pandang: Pandang = { putar: 0, tunduk: 0 };
+  private tujuPandang: Pandang = { putar: 0, tunduk: 0 };
+  private readonly titikDuduk = new Vector3();
+  private arah: Arah | null = null;
   private pembuka: { mulai: number; selesai: () => void } | null = null;
   private diam: boolean;
   private bingkai = 0;
@@ -179,10 +187,43 @@ export class Panggung {
     this.minta();
   }
 
-  keMeja(m: Meja | null, langsung = false): void {
-    if (m) this.pandangMeja = pandanganMeja(m, this.denah);
+  /** Duduk di satu kursi, menghadap mejanya. `null` = kembali ke jalur tur. */
+  keMeja(m: Meja | null, kursi = 0, langsung = false): void {
     this.meja = m;
     if (langsung || this.diam) this.dekat = m ? 1 : 0;
+    if (m) {
+      this.duduk = kursiMeja(m, this.denah)[kursi];
+      this.pandang = pandangKe('depan', this.duduk.putar);
+      this.tujuPandang = { ...this.pandang };
+      this.arah = null;
+      kosongkanKursi(this.ruang.orang[m.lantai], this.denah, m.lantai, this.duduk);
+      kosongkanKursi(this.ruang.orang[m.lantai === 1 ? 2 : 1], this.denah, m.lantai === 1 ? 2 : 1, null);
+    }
+    this.minta();
+  }
+
+  /** Tempat duduk di titik layar itu, dalam piksel dari sudut kiri atas gambar. */
+  kursiDi(x: number, y: number): ReturnType<typeof kursiKena> {
+    const lantai = this.meja ? this.meja.lantai : lantaiTitik(this.s);
+    if (this.pembuka || !lantai || (this.dekat > 0 && this.dekat < 1)) return null;
+    const arah = new Vector3(x / this.kanvas.clientWidth * 2 - 1, 1 - y / this.kanvas.clientHeight * 2, 0.5).unproject(this.kamera).sub(this.kamera.position);
+    return kursiKena(this.kamera.position, arah, this.denah, lantai);
+  }
+
+  /** Menoleh ke salah satu arah, dihitung dari hadap kursinya. Menunduk tidak mengubah arah badan. */
+  lihatKe(a: Arah): void {
+    if (!this.meja || !this.duduk) return;
+    const p = pandangKe(a, this.duduk.putar);
+    this.tujuPandang = { putar: a === 'bawah' ? this.tujuPandang.putar : putarTerdekat(this.pandang.putar, p.putar), tunduk: p.tunduk };
+    if (this.diam) this.pandang = { ...this.tujuPandang };
+    this.minta();
+  }
+
+  /** Menoleh sejauh sekian radian. langsung: mengikuti jari atau tetikus tanpa jeda. */
+  menoleh(putar: number, tunduk: number, langsung = false): void {
+    if (!this.meja) return;
+    this.tujuPandang = { putar: this.tujuPandang.putar + putar, tunduk: batasiTunduk(this.tujuPandang.tunduk + tunduk) };
+    if (langsung || this.diam) this.pandang = { ...this.tujuPandang };
     this.minta();
   }
 
@@ -192,16 +233,18 @@ export class Panggung {
     this.minta();
   }
 
-  /** Berjalan lurus ke meja itu akan menembus dinding, jadi harus dipindah langsung. */
-  perluPindah(m: Meja): boolean {
-    const a = this.kini.mata, b = pandanganMeja(m, this.denah).mata;
-    if (Math.abs(a.y - b.y) > 1 || this.dekat > 0) return true;
-    const p = { x: a.x, y: a.z }, q = { x: b.x, y: b.z };
-    return terhalang(p, q, this.dinding[m.lantai]) || this.lewatTaman(p, q);
+  /** Berjalan lurus antara jalur tur dan kursi itu akan menembus sesuatu, jadi harus dipindah langsung. */
+  perluPindah(m: Meja, kursi: number): boolean {
+    if (this.meja ? this.meja !== m : this.dekat > 0) return true;
+    const a = pandanganTur(this.meja ? this.target : this.s).mata, k = kursiMeja(m, this.denah)[kursi], b = k.mata;
+    if (Math.abs(a.y - b.y) > 1) return true;
+    const p = { x: a.x, y: a.z }, q = { x: b.x, y: b.z }, garis = { x1: p.x, y1: p.y, x2: q.x, y2: q.y };
+    const bar = this.denah.lantai.find(l => l.nomor === m.lantai)!.bar;
+    const orang = tempatOrang(this.denah).some(o => o.lantai === m.lantai && (o.x !== k.x || o.y !== k.y) && jarakKeGaris(o, garis) < 0.4);
+    return orang || terhalang(p, q, this.dinding[m.lantai]) || this.lewat(this.denah.taman, p, q) || (!!bar && this.lewat(bar, p, q));
   }
 
-  private lewatTaman(p: { x: number; y: number }, q: { x: number; y: number }): boolean {
-    const { x, y, w, h } = this.denah.taman;
+  private lewat({ x, y, w, h }: Kotak, p: { x: number; y: number }, q: { x: number; y: number }): boolean {
     return terhalang(p, q, [{ x1: x, y1: y, x2: x + w, y2: y + h }, { x1: x + w, y1: y, x2: x, y2: y + h }]);
   }
 
@@ -252,6 +295,19 @@ export class Panggung {
     if (this.dekat !== dekat) {
       this.dekat = dekat ? Math.min(1, this.dekat + dt / 1.1) : Math.max(0, this.dekat - dt / 0.9);
       lagi = true;
+      // Orangnya baru muncul lagi setelah kamera pergi dari kursinya.
+      if (!this.dekat) for (const n of [1, 2] as const) kosongkanKursi(this.ruang.orang[n], this.denah, n, null);
+    }
+    if (this.meja && this.duduk) {
+      const dp = this.tujuPandang.putar - this.pandang.putar, dt2 = this.tujuPandang.tunduk - this.pandang.tunduk;
+      if (Math.abs(dp) + Math.abs(dt2) > 0.002) {
+        const f = 1 - Math.exp(-dt * 7);
+        this.pandang.putar += dp * f;
+        this.pandang.tunduk += dt2 * f;
+        lagi = true;
+      } else this.pandang = { ...this.tujuPandang };
+      const arah = arahKini(this.pandang, this.duduk.putar);
+      if (arah !== this.arah) { this.arah = arah; this.opsi.onArah?.(arah); }
     }
 
     if (this.malam !== this.tujuMalam) {
@@ -274,7 +330,7 @@ export class Panggung {
     const gambar = p < 1 ? jepit(d / 1.7) : 1, bangkit = p < 1 ? halus((d - 1.9) / 2) : 1, tumbuh = p < 1 ? halus((d - 4.1) / 1.6) : 1;
     kendali.uPolos.value = p < 1 ? 1 - halus((d - 3.9) / 1.4) : 0;
     const diRuang = this.meja || this.dekat > 0;
-    const s = diRuang ? (this.pandangMeja!.mata.y > TINGGI ? 8 : 3) : this.s;
+    const s = diRuang ? (this.duduk!.mata.y > TINGGI ? 8 : 3) : this.s;
     const turun = halus((s - 0.12) / 0.42), lepas = halus((s - 8.66) / 0.24);
     r.lantai2.visible = s > 0.12;
     r.lantai2.position.y = TINGGI + (1 - turun) * 17;
@@ -342,11 +398,12 @@ export class Panggung {
       const c = campur(0.0005, condong, e), a = campur(0, putar, e), j = campur(jarak * 0.92, jarak, e);
       mata.set(Math.sin(c) * Math.sin(a), Math.cos(c), Math.sin(c) * Math.cos(a)).multiplyScalar(j).add(lihat);
     }
-    if (this.dekat > 0 && this.pandangMeja) {
-      const e = halus(this.dekat);
-      mata.lerp(this.pandangMeja.mata, e);
-      lihat.lerp(this.pandangMeja.lihat, e);
-      fov = campur(fov, tegak ? 62 : 48, e);
+    const e = this.duduk ? halus(this.dekat) : 0;
+    if (e > 0) {
+      mata.lerp(this.duduk!.mata, e);
+      lihat.lerp(titikLihat(this.duduk!.mata, this.pandang, this.titikDuduk), e);
+      // Dari kursi pandangannya lebar, supaya sekelilingnya terasa.
+      fov = campur(fov, tegak ? 76 : 62, e);
     }
     this.kamera.position.copy(mata);
     this.kamera.fov = fov;
@@ -356,7 +413,7 @@ export class Panggung {
     const awal = 1 - halus((this.s - 0.35) / 0.4);
     const geserLama = laptop ? lebar * campur(0.13, 0.17, awal) * masuk : 0;
     const dx = campur(geserLama, Math.max(geserLama, bingkai?.geser ?? 0), diAwal);
-    const dy = laptop ? h * 0.03 * awal : h * campur(-0.16, 0.17, awal) * masuk;
+    const dy = laptop ? h * 0.03 * awal : h * campur(campur(-0.16, 0.17, awal) * masuk, -0.11, e);
     this.kamera.setViewOffset(lebar, h, -dx, -dy, lebar, h);
     this.kamera.lookAt(lihat);
     this.kamera.updateMatrixWorld();

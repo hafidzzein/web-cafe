@@ -548,6 +548,7 @@ export interface Ruang {
   tinggi1: Group; tinggi2: Group;
   atap: Group; luar: Group; taman: Group[];
   dinding1: Dinding; dinding2: Dinding;
+  orang: Record<1 | 2, Group>;
 }
 
 const berCahaya = (c: Catatan) => !c.peta && c.bahan !== 'kaca' && c.bahan !== 'nyala';
@@ -698,10 +699,11 @@ export function bangunRuang(d: Denah, tekstur?: Tekstur, panggang?: Panggang, be
   akar.add(alas.selesai('1', bahan, catatan), tanah.selesai('1', bahan, catatan), perabot1, pd1.selesai('1', bahan, catatan, { dinding: true }), ...taman, tinggi1, lantai2, atap, luar);
   if (panggang) pasangCahaya(d, catatan, panggang);
   // Catatannya dibuang: orang tidak dihitung cahayanya, jadi tidak mengubah sidik.
+  const orang = { 1: new Group(), 2: new Group() };
   for (const [n, induk] of [[1, perabot1], [2, lantai2]] as const) {
-    const orang = pahatOrang(d, n).selesai(String(n) as Suasana, bahan, []);
-    if (panggang) terangiOrang(d, n, orang, catatan);
-    induk.add(orang);
+    orang[n] = pahatOrang(d, n).selesai(String(n) as Suasana, bahan, []);
+    if (panggang) terangiOrang(d, n, orang[n], catatan);
+    induk.add(orang[n]);
   }
-  return { akar, catatan, perabot1, tinggi1, tinggi2, lantai2, atap, luar, taman, dinding1, dinding2 };
+  return { akar, catatan, perabot1, tinggi1, tinggi2, lantai2, atap, luar, taman, dinding1, dinding2, orang };
 }

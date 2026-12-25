@@ -99,8 +99,27 @@ html:not(.pakai-3d) .langkah { display: grid; gap: 0 clamp(2rem, 5vw, 4rem); }
 #kartu-3d h2 { font-size: 1.7rem; }
 #kartu-3d dl { padding: 0; }
 #kartu-3d dd { margin-bottom: .5rem; }
-#kartu-3d .aksi { align-items: center; margin: 1rem 0 0; }
-#kartu-3d .aksi a { display: inline-flex; align-items: center; min-height: 44px; }
+#kartu-3d p { margin: 0; }
+#kartu-3d :is(.duduk-di, .letak-kursi, .petunjuk-pandang) { color: var(--sekunder); font-size: .95rem; }
+#kartu-3d h2 { margin: 0; }
+#kartu-3d .aksi { gap: .5rem; margin: .75rem 0 0; }
+#kartu-3d .aksi .tombol { min-height: 44px; padding-inline: 1rem; }
+#kartu-3d summary { display: flex; align-items: center; min-height: 44px; margin-top: .25rem; color: var(--aksen); font-weight: 600; cursor: pointer; }
+#kartu-3d summary::before { content: '+'; width: 1.2rem; }
+#kartu-3d [open] summary::before { content: '−'; }
+#kartu-3d summary::-webkit-details-marker { display: none; }
+#kartu-3d details a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Duduk di meja: gambar digeser untuk menoleh, jadi sentuhan di sana tidak menggulir halaman. */
+.lihat-meja .panggung canvas { cursor: grab; touch-action: none; }
+.panggung.bisa-duduk canvas { cursor: pointer; }
+.lihat-meja .panggung.digeser canvas { cursor: grabbing; }
+.arah-pandang { display: flex; margin: .75rem 0 .5rem; border: 1px solid var(--garis-kuat); border-radius: 8px; overflow: hidden; }
+.arah-pandang button { flex: 1 1 auto; min-height: 44px; padding: 0 .2rem; background: none; border: 0; color: var(--tulisan); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.arah-pandang button + button { border-left: 1px solid var(--garis); }
+.arah-pandang button:hover { color: var(--aksen); }
+.arah-pandang button[aria-pressed="true"] { background: var(--aksen); color: var(--panel); }
+.arah-pandang button:focus-visible { outline-offset: -4px; }
 
 .titik-tur { position: absolute; z-index: 2; right: clamp(1rem, 2.5vw, 2.25rem); top: 50%; translate: 0 -50%; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
 .di-tur .titik-tur { opacity: 1; visibility: visible; }
@@ -129,7 +148,9 @@ html:not(.pakai-3d) .pita-menu { margin-top: 4rem; margin-inline: calc(-1 * clam
     .kartu-titik { width: 100%; padding: 1.1rem 1.25rem .6rem; translate: 0 calc(50svh - 50% - 1rem); }
     .kartu-titik h3 { font-size: 1.5rem; }
   }
-  #kartu-3d { left: 1rem; right: 1rem; width: auto; top: auto; bottom: 1rem; translate: none; max-height: 52svh; }
+  #kartu-3d { left: 1rem; right: 1rem; width: auto; top: auto; bottom: 1rem; translate: none; max-height: 60svh; padding: .8rem 1rem .4rem; }
+  #kartu-3d h2 { font-size: 1.5rem; }
+  #kartu-3d :is(.duduk-di, .petunjuk-pandang span) { display: none; }
   #kartu-3d dl { display: grid; grid-template-columns: auto 1fr; gap: .1rem 1rem; }
   #kartu-3d dd { margin: 0; }
   .titik-tur { top: 1rem; right: 1rem; translate: none; display: flex; flex-direction: column; align-items: flex-end; gap: .4rem; }

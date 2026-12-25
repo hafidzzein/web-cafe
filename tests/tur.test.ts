@@ -6,7 +6,7 @@ import { posisiTur } from '../src/halaman/tur';
 import { bangunRuang, POT, sidikCahaya } from '../src/ruang/benda';
 import { bacaBenda } from '../alat/bacaBenda';
 import { diDalam, sidikDenah, TINGGI } from '../src/ruang/bangunan';
-import { bingkaiAwal, JUMLAH_TITIK, pandanganMeja, pandanganTur } from '../src/ruang/jalur';
+import { bingkaiAwal, JUMLAH_TITIK, pandanganTur } from '../src/ruang/jalur';
 import { labelRuang, pilihLabel } from '../src/ruang/label';
 import { tempatOrang } from '../src/ruang/orang';
 
@@ -48,7 +48,7 @@ test('ruang di halaman awal tidak menimpa teks di layar laptop', () => {
   expect(bingkaiAwal(1920, 1080, 500).jauh).toBe(1);
 });
 
-test('orang tidak menghalangi kamera tur maupun pandangan meja', () => {
+test('orang tidak menghalangi kamera tur', () => {
   const orang = tempatOrang(denah), kamera: { lantai: number; x: number; y: number; nama: string }[] = [];
   expect(orang.length).toBeGreaterThan(15);
   expect(orang.length).toBeLessThan(45);
@@ -56,7 +56,6 @@ test('orang tidak menghalangi kamera tur maupun pandangan meja', () => {
     const { mata } = pandanganTur(s), lantai = mata.y > TINGGI + 0.4 ? 2 : 1;
     if (mata.y - (lantai === 2 ? TINGGI : 0) < 2) kamera.push({ lantai, x: mata.x, y: mata.z, nama: `titik ${s.toFixed(2)}` });
   }
-  for (const m of denah.meja) { const { mata } = pandanganMeja(m, denah); kamera.push({ lantai: m.lantai, x: mata.x, y: mata.z, nama: `meja ${m.id}` }); }
   expect(kamera.filter(k => orang.some(o => o.lantai === k.lantai && Math.hypot(o.x - k.x, o.y - k.y) < 0.45)).map(k => k.nama)).toEqual([]);
 });
 test('label area lengkap dan tidak saling menutupi', () => {
