@@ -17,8 +17,8 @@ function pasang(m: ItemMenu[] = menu) {
   return { main, tombol, tampak };
 }
 
-test('6 makanan dan 6 minuman, semuanya contoh', () => {
-  expect(menu.filter(m => m.jenis === 'makanan').length).toBe(6);
+test('7 makanan dan 6 minuman, semuanya contoh', () => {
+  expect(menu.filter(m => m.jenis === 'makanan').length).toBe(7);
   expect(menu.filter(m => m.jenis === 'minuman').length).toBe(6);
   expect(menu.every(m => m.contoh && m.harga === null && m.protein === null)).toBe(true);
 });
@@ -56,18 +56,18 @@ test('kafein hanya di minuman, alergen kosong tidak disebut bebas', () => {
   expect(main.querySelector('#menu-kopi-hitam')!.textContent).toContain('Kafein');
   expect(main.querySelector('#menu-gado-gado')!.textContent).not.toContain('Kafein');
   expect(main.querySelector('#menu-kopi-hitam')!.textContent).toContain('Belum ada yang tercatat');
-  expect(main.querySelectorAll('#daftar-menu .label-contoh').length).toBe(12);
+  expect(main.querySelectorAll('#daftar-menu .label-contoh').length).toBe(13);
 });
 
 test('tombol filter menyaring daftar dan bisa dilepas', () => {
   const { main, tombol, tampak } = pasang();
-  expect(tampak().length).toBe(12);
+  expect(tampak().length).toBe(13);
   tombol('kafein').click();
   expect(tombol('kafein').getAttribute('aria-pressed')).toBe('true');
   expect(tampak()).toEqual(['jus-jambu', 'susu-kedelai-jahe', 'air-lemon-timun']);
   expect(main.querySelector<HTMLElement>('[data-jenis="makanan"]')!.hidden).toBe(true);
   tombol('kafein').click();
-  expect(tampak().length).toBe(12);
+  expect(tampak().length).toBe(13);
 });
 
 test('hasil kosong punya tombol hapus filter', () => {
@@ -120,7 +120,7 @@ test('tab kategori menyaring dan digabung dengan filter', () => {
   tab('makanan').click();
   expect(tampak()).toEqual([]);
   main.querySelector<HTMLButtonElement>('#hapus-filter')!.click();
-  expect(tampak().length).toBe(6);
+  expect(tampak().length).toBe(7);
 });
 
 test('alergen tetap tampak, tidak ikut dilipat bersama gizi', () => {

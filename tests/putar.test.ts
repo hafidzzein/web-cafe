@@ -6,7 +6,7 @@ import { pasangMejaPutar } from '../src/tampilan/mejaPutar';
 
 afterEach(() => vi.unstubAllGlobals());
 
-const makanan = menu.filter(m => m.jenis === 'makanan');
+const makanan = menu.filter(m => m.jenis === 'makanan').slice(0, 6); // isi meja putar
 const satu = <T extends Element = HTMLButtonElement>(s: string) => document.querySelector<T & HTMLElement>(s)!;
 const teks = () => satu<HTMLElement>('.putar-teks').textContent!;
 const tanpaGerakan = () => vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {} }));
@@ -107,9 +107,9 @@ test('dengan gerakan, tombol menggulir ke piring tujuan dan scroll menentukan is
 
 test('meja putar memuat paling banyak 6 makanan, daftar memuat semuanya', () => {
   document.body.innerHTML = '<main></main>';
-  isiMenu(satu<HTMLElement>('main'), [...menu, { ...makanan[0], id: 'ketujuh', nama: 'Makanan ketujuh' }]);
+  isiMenu(satu<HTMLElement>('main'), [...menu, { ...makanan[0], id: 'tambahan', nama: 'Makanan tambahan' }]);
   expect(document.querySelectorAll('.piring').length).toBe(6);
-  expect(document.querySelectorAll('[data-jenis="makanan"] li').length).toBe(7);
+  expect(document.querySelectorAll('[data-jenis="makanan"] li').length).toBe(8);
 });
 
 test('klik piring depan melepas filter lalu membuka item di daftar', () => {
