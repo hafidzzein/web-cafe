@@ -37,7 +37,8 @@
 
 /* Bingkai sendiri, karena outline pada elemen SVG tidak seragam antar peramban. */
 .denah .cincin { fill: none; stroke: none; pointer-events: none; }
-.denah .meja:focus-visible { outline: none; opacity: 1; }
+.denah .meja:focus { outline: none; }
+.denah .meja:focus-visible { opacity: 1; }
 .denah .meja:focus-visible .cincin { stroke: var(--tulisan); stroke-width: .12; }
 
 .denah .tangga { fill: var(--panel); }
