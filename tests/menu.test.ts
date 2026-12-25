@@ -20,11 +20,11 @@ function pasang(m: ItemMenu[] = menu) {
 test('7 makanan dan 6 minuman, semuanya contoh', () => {
   expect(menu.filter(m => m.jenis === 'makanan').length).toBe(7);
   expect(menu.filter(m => m.jenis === 'minuman').length).toBe(6);
-  expect(menu.every(m => m.contoh && m.harga === null && m.protein === null)).toBe(true);
+  expect(menu.every(m => m.contoh && m.harga! > 0 && m.kalori !== null && m.protein !== null && m.gula !== null)).toBe(true);
 });
 
 test('nol berbeda dari kosong', () => {
-  expect(tampilGizi(0, 'g')).toBe('0 g');
+  expect(tampilGizi(0, 'g')).toBe('±0 g');
   expect(tampilGizi(null, 'g')).toBe('Belum dihitung');
   expect(tampilHarga(null)).toBe('Belum ditentukan');
   expect(tampilHarga(25000)).toBe('Rp25.000');
@@ -34,7 +34,7 @@ test('filter hanya memakai data yang terisi', () => {
   const a = contoh({ id: 'a', protein: 20 }), b = contoh({ id: 'b', protein: 19 }), c = contoh({ id: 'c', protein: null });
   expect(saringMenu([a, b, c], new Set(['protein'])).map(m => m.id)).toEqual(['a']);
   expect(saringMenu(menu, new Set(['kafein'])).map(m => m.id)).toEqual(['jus-jambu', 'susu-kedelai-jahe', 'air-lemon-timun']);
-  expect(bisaDisaring(menu, 'protein')).toBe(false);
+  expect(bisaDisaring(menu, 'protein')).toBe(true);
   expect(bisaDisaring(menu, 'kafein')).toBe(true);
 });
 
@@ -44,7 +44,7 @@ test('filter digabung dengan DAN', () => {
 });
 
 test('filter tanpa data dimatikan dengan alasan', () => {
-  const { tombol } = pasang();
+  const { tombol } = pasang([contoh({ protein: null })]);
   expect(tombol('protein').disabled).toBe(true);
   expect(tombol('gula').disabled).toBe(false);
   expect(tombol('vegetarian').disabled).toBe(false);
@@ -79,7 +79,7 @@ test('hasil kosong punya tombol hapus filter', () => {
   expect(tampak().length).toBe(1);
   expect(tombol('vegetarian').getAttribute('aria-pressed')).toBe('false');
   expect(main.querySelector('#hapus-filter')).toBeNull();
-  expect(document.activeElement).toBe(tombol('gula'));
+  expect(document.activeElement).toBe(tombol('protein'));
 });
 
 test('nama aneh aman', () => {

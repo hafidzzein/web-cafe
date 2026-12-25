@@ -30,7 +30,7 @@ function itemMenu(m: ItemMenu): string {
     // Alergen selalu tampak, tidak ikut dilipat. Daftar kosong bukan jaminan bebas alergen.
     + daftarIsi([['Bahan utama', m.bahan.join(', ')], ['Alergen', m.alergen.join(', ') || 'Belum ada yang tercatat']], 'rincian')
     + '<div class="kartu-kaki">' + (m.contoh ? '<span class="label-contoh">Contoh</span>' : '')
-    + `<details><summary>Info gizi</summary>${daftarIsi(gizi, 'rincian')}</details></div>`
+    + `<details><summary>Info gizi (perkiraan)</summary>${daftarIsi(gizi, 'rincian')}</details></div>`
     + (m.kredit ? `<p class="kredit">${esc(m.kredit)}</p>` : '') + '</div></li>';
 }
 

@@ -14,6 +14,17 @@ test('judul beranda hanya nama cafe', () => {
   expect(document.querySelectorAll('#tur li').length).toBe(9);
   expect(document.body.textContent).toContain('Denah konsep');
 });
+test('beranda mengajak ke media sosial di pembuka dan penutup, hanya kalau ada', () => {
+  const c = { ...cafe, media: [{ nama: 'Instagram', url: 'https://example.com/akun' }] };
+  isiBeranda(pasangKerangka('beranda', c), c, denah, menu);
+  for (const tempat of ['.pembuka', '#titik-9']) {
+    const tautan = document.querySelector(`${tempat} a[href="https://example.com/akun"]`)!;
+    expect(tautan.textContent).toBe('Ikuti di Instagram');
+  }
+  const kosong = { ...cafe, media: [] };
+  isiBeranda(pasangKerangka('beranda', kosong), kosong, denah, menu);
+  expect(document.body.textContent).not.toContain('Ikuti di');
+});
 test('denah dua lantai berlabel contoh dan bisa digeser lewat keyboard', () => {
   beranda();
   expect(document.querySelector('.label-contoh')!.textContent).toBe('Contoh');

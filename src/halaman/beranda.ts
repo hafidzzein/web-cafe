@@ -7,7 +7,11 @@ interface Titik { judul: string; isi: string; tambahan?: string }
 
 const TAUTAN_MEJA = `<a class="tombol" href="${alamat('/meja/')}">Cari meja</a>`;
 const TAUTAN_MENU = `<a class="tombol tombol-garis" href="${alamat('/menu/')}">Lihat menu</a>`;
-const AKSI = `<p class="aksi">${TAUTAN_MEJA}${TAUTAN_MENU}</p>`;
+/** Tombol meja, menu, dan satu tombol untuk tiap media sosial di cafe.json. */
+function aksi(c: Cafe): string {
+  const media = c.media.map(m => `<a class="tombol tombol-garis" href="${esc(m.url)}">Ikuti di ${esc(m.nama)}</a>`).join('');
+  return `<p class="aksi">${TAUTAN_MEJA}${TAUTAN_MENU}${media}</p>`;
+}
 
 const LANTAI_1: Titik[] = [
   { judul: 'Pintu masuk', isi: 'Begitu masuk, taman tengah langsung terlihat. Bar ada di kiri, meja kerja di kanan.' },
@@ -24,14 +28,15 @@ const LANTAI_2: Titik[] = [
   { judul: 'Meja tepi taman', isi: 'Enam kursi di lantai 2 menghadap langsung ke taman.' },
   { judul: 'Pojok baca dan teras', isi: 'Tempat istirahat dari layar, dengan rak buku dan udara luar.' },
 ];
-const PENUTUP: Titik = { judul: 'Cari tempat dudukmu', isi: 'Pilih meja sesuai jumlah orang dan cara kamu bekerja.', tambahan: AKSI };
+const PENUTUP: Titik = { judul: 'Cari tempat dudukmu', isi: 'Pilih meja sesuai jumlah orang dan cara kamu bekerja.' };
 
 const TITIK = [...LANTAI_1, ...LANTAI_2, PENUTUP];
 
-function gambarTitik(t: Titik, i: number): string {
+function gambarTitik(t: Titik, i: number, tombol: string): string {
   const nomor = i + 1;
-  const lantai = nomor === TITIK.length ? '' : `<p class="kartu-lantai">Lantai ${i < LANTAI_1.length ? 1 : 2}</p>`;
-  return `<li id="titik-${nomor}" data-langkah="${nomor}"><div class="kartu-titik">${lantai}<h3>${t.judul}</h3><p>${t.isi}</p>${t.tambahan ?? ''}</div></li>`;
+  const penutup = nomor === TITIK.length;
+  const lantai = penutup ? '' : `<p class="kartu-lantai">Lantai ${i < LANTAI_1.length ? 1 : 2}</p>`;
+  return `<li id="titik-${nomor}" data-langkah="${nomor}"><div class="kartu-titik">${lantai}<h3>${t.judul}</h3><p>${t.isi}</p>${penutup ? tombol : t.tambahan ?? ''}</div></li>`;
 }
 
 function gambarPerjalanan(c: Cafe, bisa3d: boolean): string {
@@ -43,10 +48,10 @@ function gambarPerjalanan(c: Cafe, bisa3d: boolean): string {
     + '<nav class="titik-tur" aria-label="Titik tur"><button type="button" class="buka-daftar" aria-expanded="false" aria-controls="daftar-titik">Daftar titik</button>'
     + `<ol id="daftar-titik" class="daftar-titik">${TITIK.map((t, i) => `<li><a href="#titik-${i + 1}">${t.judul}</a></li>`).join('')}</ol></nav></div>`
     + '<div class="langkah">'
-    + `<div class="pembuka" data-langkah="0"><h1>${esc(c.nama)}</h1><p class="penjelas">${esc(c.penjelas)}</p>${AKSI}`
+    + `<div class="pembuka" data-langkah="0"><h1>${esc(c.nama)}</h1><p class="penjelas">${esc(c.penjelas)}</p>${aksi(c)}`
     + '<p class="konsep">Gambar konsep. Tempatnya belum ada.<br><button type="button" class="tombol-teks" data-ulang>Putar ulang pembuka</button></p></div>'
     + gambarRingan(bisa3d)
-    + `<section id="tur" aria-labelledby="judul-tur"><h2 id="judul-tur">Tur</h2><ol>${TITIK.map(gambarTitik).join('')}</ol></section>`
+    + `<section id="tur" aria-labelledby="judul-tur"><h2 id="judul-tur">Tur</h2><ol>${TITIK.map((t, i) => gambarTitik(t, i, aksi(c))).join('')}</ol></section>`
     + '</div></div>';
 }
 

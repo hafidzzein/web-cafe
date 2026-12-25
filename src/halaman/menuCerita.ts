@@ -33,8 +33,8 @@ function cerita(c: Cafe, d: Denah): string {
   ];
   return '<section id="cerita" class="berdua" aria-labelledby="judul-cerita">'
     + `<figure>${gambar('bar', 'Bar kayu dengan mesin kopi dan rak kue', 900, 600)}<figcaption>Bar dan dapur terbuka. Gambar konsep.</figcaption></figure>`
-    + '<div><p class="mata">Cerita kami</p><h2 id="judul-cerita">Dari meja yang nyaman <em>ke piring yang bergizi.</em></h2>'
-    + '<p class="awal">Di banyak cafe, meja dan kursinya tidak nyaman, colokan tidak tersedia, dan makanan serta minumannya kurang bergizi.</p>'
+    + '<div><p class="mata">Cerita kami</p><h2 id="judul-cerita">Dari meja yang nyaman <em>ke piring yang mengenyangkan.</em></h2>'
+    + '<p class="awal">Di banyak cafe, meja dan kursinya tidak nyaman dan colokan tidak tersedia.</p>'
     + `<p>${esc(c.nama)} direncanakan sebagai cafe yang tenang untuk nugas, WFO, dan WFA. Tempatnya belum ada, jadi isi web ini masih rencana.</p>`
     + `<dl class="angka">${angka.map(([n, t]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join('')}</dl></div></section>`;
 }

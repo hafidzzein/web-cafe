@@ -24,7 +24,7 @@ export function bisaDisaring(m: ItemMenu[], s: SaringMenu): boolean {
 }
 
 export function tampilGizi(n: number | null, satuan: 'g' | 'kkal' | 'mg'): string {
-  return n === null ? 'Belum dihitung' : `${n.toLocaleString('id-ID')} ${satuan}`;
+  return n === null ? 'Belum dihitung' : `±${n.toLocaleString('id-ID')} ${satuan}`;
 }
 
 export function tampilHarga(n: number | null): string {

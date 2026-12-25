@@ -38,7 +38,7 @@ export function isiInfo(main: HTMLElement, c: Cafe): void {
 
   main.innerHTML = '<h1>Info</h1>'
     + '<section class="info-dua" aria-labelledby="judul-cerita"><div><h2 id="judul-cerita">Cerita</h2>'
-    + '<p>Di banyak cafe, meja dan kursinya tidak nyaman, colokan tidak tersedia, dan makanan serta minumannya kurang bergizi.</p>'
+    + '<p>Di banyak cafe, meja dan kursinya tidak nyaman dan colokan tidak tersedia.</p>'
     + `<p>${esc(c.nama)} direncanakan sebagai cafe yang tenang untuk nugas, WFO, dan WFA. Tempatnya belum ada, jadi isi web ini masih rencana.</p>`
     + `<p class="aksi"><a class="tombol" href="${alamat('/meja/')}">Cari meja</a><a class="tombol tombol-garis" href="${alamat('/#tur')}">Lihat tur</a></p></div>`
     + foto('lantai-2', 'Meja kerja lantai 2 di tepi taman', 900, 600, false) + '</section>'
