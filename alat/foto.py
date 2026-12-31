@@ -3,7 +3,7 @@ import os, sys
 from PIL import Image, ImageOps
 
 # Titik tengah potongan (0-1) untuk foto yang pokoknya tidak di tengah.
-TENGAH = {'jus-jambu': (.68, .5), 'susu-kedelai-jahe': (.28, .5), 'gado-gado': (.55, .5)}
+TENGAH = {'gado-gado': (.55, .5)}
 for f in os.listdir(sys.argv[1]):
     nama = f.rsplit('.', 1)[0]
     g = ImageOps.exif_transpose(Image.open(os.path.join(sys.argv[1], f))).convert('RGB')
